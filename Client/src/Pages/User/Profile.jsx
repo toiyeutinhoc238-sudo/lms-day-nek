@@ -2,6 +2,7 @@ import { useSelector } from "react-redux";
 import { Link } from "react-router-dom";
 
 import { optimizedImage } from "../../Helpers/cloudinary";
+import { ROLE_LABELS } from "../../Helpers/labels";
 import HomeLayout from "../../Layouts/HomeLayout";
 
 const linkClass =
@@ -18,7 +19,7 @@ function Profile() {
                     <img
                         className="w-40 h-40 object-cover m-auto rounded-full border border-black"
                         src={optimizedImage(userData?.avatar?.secure_url, 320)}
-                        alt="Your avatar"
+                        alt="Ảnh đại diện của bạn"
                     />
 
                     <h1 className="text-xl font-semibold text-center capitalize">{userData?.fullName}</h1>
@@ -26,20 +27,20 @@ function Profile() {
                     <div className="grid grid-cols-[auto_1fr] gap-x-4 break-all">
                         <p>Email:</p>
                         <p>{userData?.email}</p>
-                        <p>Role:</p>
-                        <p>{userData?.role}</p>
-                        <p>Sign-in:</p>
-                        <p>{isGoogleAccount ? "Google" : "Email & Password"}</p>
+                        <p>Vai trò:</p>
+                        <p>{ROLE_LABELS[userData?.role]}</p>
+                        <p>Đăng nhập:</p>
+                        <p>{isGoogleAccount ? "Google" : "Email và mật khẩu"}</p>
                     </div>
 
                     <div className="flex items-center justify-between gap-2">
                         {!isGoogleAccount && (
                             <Link to="/change-password" className={linkClass}>
-                                Change password
+                                Đổi mật khẩu
                             </Link>
                         )}
                         <Link to="/user/editprofile" className={linkClass}>
-                            Edit Profile
+                            Sửa hồ sơ
                         </Link>
                     </div>
                 </div>

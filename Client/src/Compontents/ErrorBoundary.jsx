@@ -20,10 +20,10 @@ class ErrorBoundary extends Component {
 
         return (
             <main className="h-screen flex flex-col items-center justify-center gap-4 text-white text-center px-4">
-                <h1 className="text-3xl font-semibold">Something went wrong</h1>
-                <p className="text-gray-300">Reloading the page usually fixes it.</p>
+                <h1 className="text-3xl font-semibold">Đã xảy ra lỗi</h1>
+                <p className="text-gray-300">Tải lại trang thường sẽ khắc phục được.</p>
                 <button className="btn btn-primary" onClick={() => window.location.reload()}>
-                    Reload
+                    Tải lại
                 </button>
             </main>
         );

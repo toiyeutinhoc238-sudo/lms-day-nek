@@ -8,21 +8,21 @@ import {model , Schema} from "mongoose";
 const courseSchema = new Schema({
     title:{
         type:String,
-        required:[true, "Title is required" ],
-        minLength:[8, "Title must be atleast 8 characters"],
-        maxLength:[60,"Title should be less than 60 characters"],
+        required:[true, "Vui lòng nhập tiêu đề" ],
+        minLength:[8, "Tiêu đề cần ít nhất 8 ký tự"],
+        maxLength:[60,"Tiêu đề không được quá 60 ký tự"],
         trim:true
     },
     description:{
         type: String,
-        required:[true, "Description is required" ],
-        minLength:[8, "Description must be atleast 8 characters"],
-        maxLength:[200,"Description should be less than 200 characters"],
+        required:[true, "Vui lòng nhập mô tả" ],
+        minLength:[8, "Mô tả cần ít nhất 8 ký tự"],
+        maxLength:[200,"Mô tả không được quá 200 ký tự"],
         trim:true
     },
     category:{
         type:String,
-        required:[true, "Category is required" ],
+        required:[true, "Vui lòng nhập danh mục" ],
     },
     thumbnail:{
         public_id:{
@@ -56,7 +56,7 @@ const courseSchema = new Schema({
     },
     createdBy:{
         type:String,
-        required:true,
+        required:[true, "Vui lòng nhập tên giảng viên"],
     }
 
 },{

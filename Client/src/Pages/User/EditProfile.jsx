@@ -24,11 +24,11 @@ function EditProfile() {
         event.preventDefault();
 
         if (fullName.trim().length < 5) {
-            toast.error("Name cannot be of less than 5 characters");
+            toast.error("Họ tên cần ít nhất 5 ký tự");
             return;
         }
         if (!avatar && fullName.trim().toLowerCase() === user?.fullName) {
-            toast.error("There is nothing to update");
+            toast.error("Chưa có thay đổi nào");
             return;
         }
 
@@ -54,15 +54,15 @@ function EditProfile() {
                     onSubmit={onFormSubmit}
                     className="flex flex-col items-center justify-center gap-5 rounded-lg p-4 text-white w-80 min-h-[26rem] shadow-[0_0_10px_black]"
                 >
-                    <h1 className="text-center text-2xl font-semibold">Edit Profile</h1>
+                    <h1 className="text-center text-2xl font-semibold">Sửa hồ sơ</h1>
 
                     <label className="cursor-pointer" htmlFor="image_uploads">
                         {preview ? (
-                            <img className="w-28 h-28 object-cover rounded-full m-auto" src={preview} alt="Avatar preview" />
+                            <img className="w-28 h-28 object-cover rounded-full m-auto" src={preview} alt="Xem trước ảnh đại diện" />
                         ) : (
                             <BsPersonCircle className="w-28 h-28 rounded-full m-auto" />
                         )}
-                        <span className="block text-sm text-accent mt-1">Change photo</span>
+                        <span className="block text-sm text-accent mt-1">Đổi ảnh</span>
                     </label>
                     <input
                         onChange={(event) => setAvatar(event.target.files[0] ?? null)}
@@ -74,14 +74,14 @@ function EditProfile() {
 
                     <div className="w-full flex flex-col gap-1">
                         <label htmlFor="fullName" className="font-semibold">
-                            Full Name
+                            Họ và tên
                         </label>
                         <input
                             type="text"
                             required
                             id="fullName"
                             maxLength={50}
-                            placeholder="Enter your FullName...."
+                            placeholder="Nhập họ và tên..."
                             className="bg-transparent px-2 py-1 border"
                             onChange={(event) => setFullName(event.target.value)}
                             value={fullName}
@@ -92,11 +92,11 @@ function EditProfile() {
                         disabled={saving}
                         className="w-full mt-2 bg-yellow-600 hover:bg-yellow-500 py-2 font-semibold text-lg cursor-pointer transition-all ease-in-out duration-300 rounded-sm disabled:opacity-60"
                     >
-                        Update Profile
+                        Cập nhật hồ sơ
                     </button>
                     <Link to="/user/profile" className="link text-accent flex items-center justify-center w-full gap-3">
                         <AiOutlineArrowLeft />
-                        Go back to profile
+                        Về trang hồ sơ
                     </Link>
                 </form>
             </div>

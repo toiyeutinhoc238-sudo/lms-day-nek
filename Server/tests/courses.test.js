@@ -33,7 +33,7 @@ describe('course management', () => {
     it('answers instead of hanging when the thumbnail is missing', async () => {
         const response = await admin.post(api, { json: details });
         assert.equal(response.status, 400);
-        assert.match(response.body.message, /thumbnail/);
+        assert.match(response.body.message, /ảnh bìa/);
     });
 
     it('does not upload anything for invalid input', async () => {
@@ -41,7 +41,7 @@ describe('course management', () => {
         const response = await admin.post(api, { form: thumbnail({ ...details, title: 'short' }) });
 
         assert.equal(response.status, 400);
-        assert.equal(response.body.message, 'Title must be atleast 8 characters');
+        assert.equal(response.body.message, 'Tiêu đề cần ít nhất 8 ký tự');
         assert.equal(fakes.uploads.length, uploads);
     });
 

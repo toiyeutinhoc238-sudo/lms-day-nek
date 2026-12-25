@@ -17,8 +17,8 @@ function CreateCourse() {
     return (
         <HomeLayout>
             <CourseForm
-                heading="Create New Course"
-                submitLabel="Create Course"
+                heading="Tạo khóa học mới"
+                submitLabel="Tạo khóa học"
                 backTo="/courses"
                 onSubmit={createCourse}
             />

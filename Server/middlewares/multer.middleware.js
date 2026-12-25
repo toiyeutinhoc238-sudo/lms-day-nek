@@ -33,7 +33,7 @@ function singleUpload({ extensions, mimeType, maxBytes }) {
     const fileFilter = (_req, file, cb) => {
         const extension = path.extname(file.originalname).toLowerCase();
         if (!extensions.includes(extension) || !mimeType.test(file.mimetype)) {
-            return cb(new AppError(`Unsupported file type. Allowed: ${extensions.join(', ')}`, 400));
+            return cb(new AppError(`Định dạng tệp không được hỗ trợ. Chỉ chấp nhận: ${extensions.join(', ')}`, 400));
         }
         cb(null, true);
     };

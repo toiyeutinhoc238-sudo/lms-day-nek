@@ -2,6 +2,23 @@ import AppError from './error.util.js';
 
 export const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+// Names shown to people, for the fields the forms send.
+const FIELD_LABELS = {
+    fullName: 'họ tên',
+    email: 'email',
+    password: 'mật khẩu',
+    oldPassword: 'mật khẩu cũ',
+    newPassword: 'mật khẩu mới',
+    name: 'tên',
+    message: 'nội dung',
+    title: 'tiêu đề',
+    description: 'mô tả',
+    category: 'danh mục',
+    createdBy: 'tên giảng viên',
+    credential: 'thông tin đăng nhập Google',
+    role: 'vai trò',
+};
+
 /**
  * Returns the requested fields, rejecting anything that is not a non-empty string.
  * The type check matters: a JSON body such as {"email": {"$ne": null}} would otherwise
@@ -12,7 +29,7 @@ export function requireStrings(source, fields) {
     for (const field of fields) {
         const value = source?.[field];
         if (typeof value !== 'string' || !value.trim()) {
-            throw new AppError(`${field} is required`, 400);
+            throw new AppError(`Vui lòng nhập ${FIELD_LABELS[field] ?? field}`, 400);
         }
         values[field] = value;
     }
@@ -29,7 +46,7 @@ export function assertStrongPassword(password) {
 
     if (!strong) {
         throw new AppError(
-            'Password must be 8-64 characters and include a number and a special character',
+            'Mật khẩu phải dài 8–64 ký tự, gồm ít nhất một chữ số và một ký tự đặc biệt',
             400
         );
     }

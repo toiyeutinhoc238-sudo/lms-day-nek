@@ -9,7 +9,7 @@ const COURSE_FIELDS = ['title', 'description', 'category', 'createdBy'];
 async function findCourse(id, projection) {
     const course = await Course.findById(id).select(projection);
     if (!course) {
-        throw new AppError('Course not found', 404);
+        throw new AppError('Không tìm thấy khóa học', 404);
     }
     return course;
 }
@@ -22,7 +22,7 @@ export const getAllCourse = async (_req, res) => {
     const courses = await Course.find().select('-lectures').lean();
     res.status(200).json({
         success: true,
-        message: 'All courses',
+        message: 'Danh sách khóa học',
         courses,
     });
 };
@@ -35,7 +35,7 @@ export const getLecturesByCourseId = async (req, res) => {
     const course = await findCourse(req.params.id, 'lectures');
     res.status(200).json({
         success: true,
-        message: 'Course lectures fetched successfully',
+        message: 'Đã tải bài giảng',
         lectures: course.lectures,
     });
 };
@@ -47,7 +47,7 @@ export const getLecturesByCourseId = async (req, res) => {
 export const createCourse = async (req, res) => {
     const fields = requireStrings(req.body, COURSE_FIELDS);
     if (!req.file) {
-        throw new AppError('A thumbnail image is required', 400);
+        throw new AppError('Vui lòng chọn ảnh bìa', 400);
     }
 
     const course = new Course({ ...fields, thumbnail: { public_id: 'pending', secure_url: 'pending' } });
@@ -63,7 +63,7 @@ export const createCourse = async (req, res) => {
 
     res.status(201).json({
         success: true,
-        message: 'Course created successfully',
+        message: 'Tạo khóa học thành công',
         course,
     });
 };
@@ -93,7 +93,7 @@ export const updateCourse = async (req, res) => {
 
     res.status(200).json({
         success: true,
-        message: 'Course updated successfully',
+        message: 'Cập nhật khóa học thành công',
         course,
     });
 };
@@ -105,7 +105,7 @@ export const updateCourse = async (req, res) => {
 export const removeCourse = async (req, res) => {
     const course = await Course.findByIdAndDelete(req.params.id);
     if (!course) {
-        throw new AppError('Course not found', 404);
+        throw new AppError('Không tìm thấy khóa học', 404);
     }
 
     await Promise.all([
@@ -115,7 +115,7 @@ export const removeCourse = async (req, res) => {
 
     res.status(200).json({
         success: true,
-        message: 'Course removed successfully',
+        message: 'Đã xóa khóa học',
     });
 };
 
@@ -126,7 +126,7 @@ export const removeCourse = async (req, res) => {
 export const addLectureToCourseById = async (req, res) => {
     const { title, description } = requireStrings(req.body, ['title', 'description']);
     if (!req.file) {
-        throw new AppError('A lecture video is required', 400);
+        throw new AppError('Vui lòng chọn video bài giảng', 400);
     }
     await findCourse(req.params.id, '_id'); // do not upload for a course that does not exist
 
@@ -140,12 +140,12 @@ export const addLectureToCourseById = async (req, res) => {
     );
     if (!course) {
         await media.destroy(video.public_id, 'video');
-        throw new AppError('Course not found', 404);
+        throw new AppError('Không tìm thấy khóa học', 404);
     }
 
     res.status(200).json({
         success: true,
-        message: 'Lecture added successfully',
+        message: 'Thêm bài giảng thành công',
         course,
         lectures: course.lectures,
     });
@@ -161,7 +161,7 @@ export const removeLecture = async (req, res) => {
     const course = await findCourse(courseId, 'lectures');
     const lecture = course.lectures.id(lectureId);
     if (!lecture) {
-        throw new AppError('Lecture not found', 404);
+        throw new AppError('Không tìm thấy bài giảng', 404);
     }
 
     await Course.updateOne(
@@ -172,6 +172,6 @@ export const removeLecture = async (req, res) => {
 
     res.status(200).json({
         success: true,
-        message: 'Lecture removed successfully',
+        message: 'Đã xóa bài giảng',
     });
 };

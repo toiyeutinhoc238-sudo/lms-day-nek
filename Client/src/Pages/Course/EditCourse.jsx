@@ -21,8 +21,8 @@ function EditCourse() {
     return (
         <HomeLayout>
             <CourseForm
-                heading="Edit Course"
-                submitLabel="Update Course"
+                heading="Sửa khóa học"
+                submitLabel="Cập nhật khóa học"
                 backTo="/admin/deshboard"
                 initialValues={state}
                 currentImage={state.thumbnail?.secure_url}

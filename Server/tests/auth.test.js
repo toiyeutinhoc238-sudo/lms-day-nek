@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { after, before, describe, it } from 'node:test';
 import { setTimeout as sleep } from 'node:timers/promises';
+import mongoose from 'mongoose';
 
 import { fakes, formWithFile, PASSWORD, startTestServer } from './helpers.js';
 
@@ -31,14 +32,14 @@ describe('registration and login', () => {
         const browser = server.client();
         const missing = await browser.post(`${api}/register`, { json: {} });
         assert.equal(missing.status, 400);
-        assert.equal(missing.body.message, 'fullName is required');
+        assert.equal(missing.body.message, 'Vui lòng nhập họ tên');
         assert.ok(!('stack' in missing.body));
 
         const weak = await browser.post(`${api}/register`, {
             json: { fullName: 'Weak Person', email: 'weak@client.test', password: 'password' },
         });
         assert.equal(weak.status, 400);
-        assert.match(weak.body.message, /8-64 characters/);
+        assert.match(weak.body.message, /8–64 ký tự/);
 
         const duplicate = await browser.post(`${api}/register`, {
             json: { fullName: 'Test Person', email: 'FIRST@client.test', password: PASSWORD },
@@ -92,6 +93,26 @@ describe('registration and login', () => {
         assert.ok(!existsSync(upload.filePath), 'temporary file should be deleted');
     });
 
+    it('uses a local default picture, also for accounts that stored the old shared one', async () => {
+        const browser = server.client();
+        const email = 'plain@client.test';
+        const signUp = await browser.post(`${api}/register`, {
+            json: { fullName: 'Plain Person', email, password: PASSWORD },
+        });
+        assert.equal(signUp.body.user.avatar.secure_url, '/default-avatar.svg');
+
+        const users = mongoose.connection.collection('users');
+        const shared = 'https://res.cloudinary.com/someone-else/image/upload/avatar.jpg';
+        await users.updateOne({ email }, { $set: { avatar: { public_id: email, secure_url: shared } } });
+        const legacy = await browser.get(`${api}/me`);
+        assert.equal(legacy.body.user.avatar.secure_url, '/default-avatar.svg');
+
+        const own = 'https://res.cloudinary.com/mine/image/upload/me.jpg';
+        await users.updateOne({ email }, { $set: { avatar: { public_id: 'lms/me', secure_url: own } } });
+        const uploaded = await browser.get(`${api}/me`);
+        assert.equal(uploaded.body.user.avatar.secure_url, own);
+    });
+
     it('refuses files that are not images', async () => {
         const form = formWithFile(
             { fullName: 'Script Person', email: 'script@client.test', password: PASSWORD },
@@ -99,7 +120,7 @@ describe('registration and login', () => {
         );
         const response = await server.client().post(`${api}/register`, { form });
         assert.equal(response.status, 400);
-        assert.match(response.body.message, /Unsupported file type/);
+        assert.match(response.body.message, /không được hỗ trợ/);
     });
 
     it('replaces an avatar only after the new one is uploaded', async () => {
@@ -189,7 +210,7 @@ describe('google sign-in and role management', () => {
             json: { email: 'google-student@client.test', password: PASSWORD },
         });
         assert.equal(localLogin.status, 400);
-        assert.match(localLogin.body.message, /Google Sign-In/);
+        assert.match(localLogin.body.message, /đăng nhập bằng Google/);
 
         const invalid = await server.client().post(`${api}/google`, {
             json: { credential: 'invalid-token' },

@@ -34,14 +34,14 @@ function CourseList() {
     }, [courseData, search, category]);
 
     function renderCourses() {
-        if (status === "loading" && !courseData.length) return <PageLoader label="Loading courses" />;
+        if (status === "loading" && !courseData.length) return <PageLoader label="Đang tải khóa học" />;
 
         if (status === "failed" && !courseData.length) {
             return (
                 <div className="text-center space-y-4">
-                    <p>We could not load the courses.</p>
+                    <p>Không tải được danh sách khóa học.</p>
                     <button className="btn btn-primary" onClick={() => dispatch(getAllCourse())}>
-                        Try again
+                        Thử lại
                     </button>
                 </div>
             );
@@ -50,7 +50,7 @@ function CourseList() {
         if (!visibleCourses.length) {
             return (
                 <p className="text-center text-gray-300">
-                    {courseData.length ? "No course matches your search." : "No courses yet."}
+                    {courseData.length ? "Không có khóa học nào khớp với tìm kiếm." : "Chưa có khóa học nào."}
                 </p>
             );
         }
@@ -68,7 +68,7 @@ function CourseList() {
         <HomeLayout>
             <div className="min-h-[90vh] pt-12 flex flex-col gap-10 text-white">
                 <h1 className="text-center text-3xl font-semibold px-4">
-                    Explore the courses made by <span className="font-bold text-yellow-500">Industry experts</span>
+                    Khám phá các khóa học từ <span className="font-bold text-yellow-500">chuyên gia trong ngành</span>
                 </h1>
 
                 <div className="flex flex-col sm:flex-row gap-3 justify-center px-4">
@@ -76,17 +76,17 @@ function CourseList() {
                         type="search"
                         value={search}
                         onChange={(event) => setSearch(event.target.value)}
-                        placeholder="Search courses or instructors..."
-                        aria-label="Search courses"
+                        placeholder="Tìm khóa học hoặc giảng viên..."
+                        aria-label="Tìm khóa học"
                         className="input input-bordered bg-transparent w-full sm:w-96"
                     />
                     <select
                         value={category}
                         onChange={(event) => setCategory(event.target.value)}
-                        aria-label="Filter by category"
+                        aria-label="Lọc theo danh mục"
                         className="select select-bordered w-full sm:w-56"
                     >
-                        <option value="">All categories</option>
+                        <option value="">Tất cả danh mục</option>
                         {categories.map((name) => (
                             <option key={name} value={name}>
                                 {name}

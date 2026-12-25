@@ -13,7 +13,7 @@ function CourseCard({ data }) {
                 <img
                     className="h-48 w-full object-cover group-hover:scale-110 transition-transform ease-in-out duration-300"
                     src={optimizedImage(data?.thumbnail?.secure_url, 640)}
-                    alt={`${data?.title} thumbnail`}
+                    alt={`Ảnh bìa ${data?.title}`}
                     loading="lazy"
                     decoding="async"
                 />
@@ -22,11 +22,11 @@ function CourseCard({ data }) {
                 <h2 className="text-xl font-bold text-yellow-500 line-clamp-2">{data?.title}</h2>
                 <p className="line-clamp-2">{data?.description}</p>
                 <p className="font-semibold">
-                    <span className="text-yellow-500 font-bold">Category : </span>
+                    <span className="text-yellow-500 font-bold">Danh mục: </span>
                     {data?.category}
                 </p>
                 <p className="font-semibold">
-                    <span className="text-yellow-500 font-bold">Instructor : </span>
+                    <span className="text-yellow-500 font-bold">Giảng viên: </span>
                     {data?.createdBy}
                 </p>
             </div>

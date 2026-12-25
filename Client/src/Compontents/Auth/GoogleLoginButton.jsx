@@ -52,7 +52,7 @@ function GoogleLoginButton({ onSuccess }) {
 
     async function handleSuccess(credentialResponse) {
         if (!credentialResponse?.credential) {
-            toast.error("Google did not return a valid credential");
+            toast.error("Google không trả về thông tin đăng nhập hợp lệ");
             return;
         }
         const response = await dispatch(googleLogin(credentialResponse.credential));
@@ -65,14 +65,14 @@ function GoogleLoginButton({ onSuccess }) {
         <div className="flex flex-col gap-3">
             <div className="flex items-center gap-2 text-xs text-gray-400">
                 <span className="h-px flex-1 bg-gray-600" />
-                <span>OR</span>
+                <span>HOẶC</span>
                 <span className="h-px flex-1 bg-gray-600" />
             </div>
             <div className="flex justify-center">
-                <GoogleOAuthProvider clientId={clientId}>
+                <GoogleOAuthProvider clientId={clientId} locale="vi">
                     <GoogleLogin
                         onSuccess={handleSuccess}
-                        onError={() => toast.error("Google sign-in was cancelled or failed")}
+                        onError={() => toast.error("Đăng nhập Google đã bị hủy hoặc không thành công")}
                         theme="filled_black"
                         size="large"
                         width="288"

@@ -21,7 +21,7 @@ function ChangePassword() {
     const handleFormSubmit = async (event) => {
         event.preventDefault();
         if (!userPassword.oldPassword || !userPassword.newPassword) {
-            toast.error("All fields are mandatory");
+            toast.error("Vui lòng điền đầy đủ thông tin");
             return;
         }
         if (!isPassword(userPassword.newPassword)) {
@@ -57,20 +57,20 @@ function ChangePassword() {
                     onSubmit={handleFormSubmit}
                     className="flex flex-col justify-center gap-6 rounded-lg p-4 text-white w-80 h-[26rem] shadow-[0_0_10px_black]"
                 >
-                    <h1 className="text-center text-2xl font-bold">Change Password</h1>
+                    <h1 className="text-center text-2xl font-bold">Đổi mật khẩu</h1>
 
-                    {field("oldPassword", "Old Password", "Enter your old password", "current-password")}
-                    {field("newPassword", "New Password", "Enter your new password", "new-password")}
+                    {field("oldPassword", "Mật khẩu cũ", "Nhập mật khẩu cũ", "current-password")}
+                    {field("newPassword", "Mật khẩu mới", "Nhập mật khẩu mới", "new-password")}
 
                     <Link to="/user/profile" className="link text-accent flex items-center justify-center w-full gap-2">
-                        <AiOutlineArrowLeft /> Back to Profile
+                        <AiOutlineArrowLeft /> Về trang hồ sơ
                     </Link>
 
                     <button
                         className="w-full bg-yellow-600 hover:bg-yellow-700 transition-all ease-in-out duration-300 rounded-sm py-2 font-semibold text-lg cursor-pointer"
                         type="submit"
                     >
-                        Change Password
+                        Đổi mật khẩu
                     </button>
                 </form>
             </div>

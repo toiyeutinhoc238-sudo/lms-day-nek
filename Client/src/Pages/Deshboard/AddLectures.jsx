@@ -33,7 +33,7 @@ function AddCourseLectures() {
         target.value = ""; // lets the same file be chosen again
         if (!video) return;
         if (video.size > MAX_VIDEO_MB * 1024 * 1024) {
-            toast.error(`The video must be smaller than ${MAX_VIDEO_MB} MB`);
+            toast.error(`Video phải nhỏ hơn ${MAX_VIDEO_MB} MB`);
             return;
         }
         setUserInput((current) => ({ ...current, lecture: video }));
@@ -42,7 +42,7 @@ function AddCourseLectures() {
     async function onFormSubmit(event) {
         event.preventDefault();
         if (!userInput.lecture || !userInput.title.trim() || !userInput.description.trim()) {
-            toast.error("All fields are mandatory");
+            toast.error("Vui lòng điền đầy đủ thông tin");
             return;
         }
 
@@ -62,29 +62,29 @@ function AddCourseLectures() {
                     <header className="flex items-center justify-center relative">
                         <button
                             type="button"
-                            aria-label="Back"
+                            aria-label="Quay lại"
                             className="absolute left-2 text-2xl text-green-500"
                             onClick={() => navigate(-1)}
                         >
                             <AiOutlineArrowLeft />
                         </button>
-                        <h1 className="text-xl text-yellow-500 font-semibold">Add new lecture</h1>
+                        <h1 className="text-xl text-yellow-500 font-semibold">Thêm bài giảng mới</h1>
                     </header>
 
                     <form noValidate onSubmit={onFormSubmit} className="flex flex-col gap-3">
                         <input
                             type="text"
                             name="title"
-                            placeholder="enter the title of the lecture"
-                            aria-label="Lecture title"
+                            placeholder="Nhập tiêu đề bài giảng"
+                            aria-label="Tiêu đề bài giảng"
                             onChange={handleInputChange}
                             className="bg-transparent px-3 py-1 border"
                             value={userInput.title}
                         />
                         <textarea
                             name="description"
-                            placeholder="enter the description of the lecture"
-                            aria-label="Lecture description"
+                            placeholder="Nhập mô tả bài giảng"
+                            aria-label="Mô tả bài giảng"
                             onChange={handleInputChange}
                             className="bg-transparent px-3 py-1 border resize-none overflow-y-auto h-36"
                             value={userInput.description}
@@ -106,7 +106,7 @@ function AddCourseLectures() {
                                 videoSrc ? "py-2" : "h-48"
                             }`}
                         >
-                            {videoSrc ? "Choose a different video" : `Choose your video (max ${MAX_VIDEO_MB} MB)`}
+                            {videoSrc ? "Chọn video khác" : `Chọn video (tối đa ${MAX_VIDEO_MB} MB)`}
                         </label>
                         <input
                             type="file"
@@ -121,7 +121,7 @@ function AddCourseLectures() {
                             <progress className="progress progress-warning w-full" value={progress} max="100" />
                         )}
                         <button type="submit" disabled={uploading} className="btn btn-primary py-1 font-semibold text-lg">
-                            {uploading ? (progress < 100 ? `Uploading ${progress}%` : "Processing...") : "Add new Lecture"}
+                            {uploading ? (progress < 100 ? `Đang tải lên ${progress}%` : "Đang xử lý...") : "Thêm bài giảng"}
                         </button>
                     </form>
                 </div>

@@ -26,7 +26,7 @@ function ResetPassword() {
             return;
         }
         if (data.password !== data.cnfPassword) {
-            toast.error("Both passwords should be the same");
+            toast.error("Hai mật khẩu phải giống nhau");
             return;
         }
 
@@ -59,16 +59,16 @@ function ResetPassword() {
                     onSubmit={handleFormSubmit}
                     className="flex flex-col justify-center gap-6 rounded-lg p-4 text-white w-80 h-[26rem] shadow-[0_0_10px_black]"
                 >
-                    <h1 className="text-center text-2xl font-bold">Reset Password</h1>
+                    <h1 className="text-center text-2xl font-bold">Đặt lại mật khẩu</h1>
 
-                    {field("password", "New Password", "Enter your new password")}
-                    {field("cnfPassword", "Confirm New Password", "Confirm your new password")}
+                    {field("password", "Mật khẩu mới", "Nhập mật khẩu mới")}
+                    {field("cnfPassword", "Xác nhận mật khẩu mới", "Nhập lại mật khẩu mới")}
 
                     <button
                         className="w-full bg-yellow-600 hover:bg-yellow-500 transition-all ease-in-out duration-300 rounded-sm py-2 font-semibold text-lg cursor-pointer"
                         type="submit"
                     >
-                        Reset Password
+                        Đặt lại mật khẩu
                     </button>
                 </form>
             </div>

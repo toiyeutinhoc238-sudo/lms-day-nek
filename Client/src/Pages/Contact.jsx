@@ -20,20 +20,20 @@ function Contact() {
     async function onFormSubmit(event) {
         event.preventDefault();
         if (!userInput.email || !userInput.name || !userInput.message) {
-            toast.error("All fields are mandatory");
+            toast.error("Vui lòng điền đầy đủ thông tin");
             return;
         }
         if (!isEmail(userInput.email)) {
-            toast.error("Invalid Email");
+            toast.error("Email không hợp lệ");
             return;
         }
 
         setSubmitting(true);
         const request = axiosInstance.post("/contact", userInput);
         toast.promise(request, {
-            loading: "Submitting your message....",
-            success: "Form submitted successfully",
-            error: (failure) => errorMessage(failure, "Failed to submit the form"),
+            loading: "Đang gửi tin nhắn...",
+            success: "Đã gửi tin nhắn",
+            error: (failure) => errorMessage(failure, "Gửi tin nhắn không thành công"),
         });
         try {
             await request;
@@ -69,19 +69,19 @@ function Contact() {
                     onSubmit={onFormSubmit}
                     className="flex flex-col items-center justify-center gap-2 p-5 rounded-md text-white shadow-[0_0_10px_black] sm:w-[22rem] w-[80vw]"
                 >
-                    <h1 className="text-3xl font-semibold">Contact Form</h1>
+                    <h1 className="text-3xl font-semibold">Liên hệ</h1>
 
-                    {field("name", "Name", "text", "Enter your name...", 100)}
-                    {field("email", "Email", "email", "Enter your email...", 254)}
+                    {field("name", "Họ tên", "text", "Nhập tên của bạn...", 100)}
+                    {field("email", "Email", "email", "Nhập email của bạn...", 254)}
 
                     <div className="flex flex-col w-full gap-1">
-                        <label htmlFor="message" className="text-xl font-semibold">Message</label>
+                        <label htmlFor="message" className="text-xl font-semibold">Nội dung</label>
                         <textarea
                             className={`${inputClass} resize-none h-40`}
                             name="message"
                             id="message"
                             maxLength={2000}
-                            placeholder="Enter your message..."
+                            placeholder="Nhập nội dung..."
                             onChange={handleInputChange}
                             value={userInput.message}
                         />
@@ -91,7 +91,7 @@ function Contact() {
                         disabled={submitting}
                         className="w-full bg-yellow-600 hover:bg-yellow-500 transition-all ease-in-out duration-300 rounded-sm py-2 font-semibold text-lg cursor-pointer disabled:opacity-60"
                     >
-                        Submit
+                        Gửi
                     </button>
                 </form>
             </div>

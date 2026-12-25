@@ -32,7 +32,7 @@ function Displaylectures() {
     const current = lectures[index];
 
     async function onLectureDelete(lectureId) {
-        if (window.confirm("Are you sure you want to delete the lecture?")) {
+        if (window.confirm("Bạn có chắc muốn xóa bài giảng này?")) {
             await dispatch(deleteCourseLecture({ courseId, lectureId }));
         }
     }
@@ -40,14 +40,14 @@ function Displaylectures() {
     const addLecture = () => navigate("/course/addlecture", { state: { ...state } });
 
     function renderContent() {
-        if (status === "loading" && !lectures.length) return <PageLoader label="Loading lectures" />;
+        if (status === "loading" && !lectures.length) return <PageLoader label="Đang tải bài giảng" />;
 
         if (status === "failed") {
             return (
                 <div className="text-center space-y-4">
                     <p>{lectureState.error}</p>
                     <Link to="/courses" className="btn btn-primary">
-                        Back to courses
+                        Về danh sách khóa học
                     </Link>
                 </div>
             );
@@ -56,10 +56,10 @@ function Displaylectures() {
         if (!lectures.length) {
             return (
                 <div className="text-center space-y-4">
-                    <p>This course has no lectures yet.</p>
+                    <p>Khóa học này chưa có bài giảng.</p>
                     {isAdmin && (
                         <button onClick={addLecture} className="btn btn-primary">
-                            Add new lecture
+                            Thêm bài giảng mới
                         </button>
                     )}
                 </div>
@@ -81,11 +81,11 @@ function Displaylectures() {
                     />
                     <div>
                         <h2>
-                            <span className="text-yellow-500">Title: </span>
+                            <span className="text-yellow-500">Tiêu đề: </span>
                             {current.title}
                         </h2>
                         <p>
-                            <span className="text-yellow-500">Description: </span>
+                            <span className="text-yellow-500">Mô tả: </span>
                             {current.description}
                         </p>
                     </div>
@@ -93,10 +93,10 @@ function Displaylectures() {
 
                 <div className="md:w-[28rem] md:h-[35rem] p-2 rounded-lg shadow-[0_0_10px_black] space-y-4 overflow-y-auto">
                     <div className="font-semibold text-xl text-yellow-500 flex items-center justify-between">
-                        <p>Lectures list</p>
+                        <p>Danh sách bài giảng</p>
                         {isAdmin && (
                             <button onClick={addLecture} className="btn btn-primary btn-sm">
-                                Add new lecture
+                                Thêm bài giảng mới
                             </button>
                         )}
                     </div>
@@ -110,12 +110,12 @@ function Displaylectures() {
                                     aria-current={position === index}
                                     onClick={() => setCurrentVideo(position)}
                                 >
-                                    Lecture {position + 1} : {lecture.title}
+                                    Bài {position + 1}: {lecture.title}
                                 </button>
                                 {isAdmin && (
                                     <button
                                         onClick={() => onLectureDelete(lecture._id)}
-                                        aria-label={`Delete ${lecture.title}`}
+                                        aria-label={`Xóa ${lecture.title}`}
                                         className="text-2xl hover:text-red-500"
                                     >
                                         <MdAutoDelete />
@@ -132,7 +132,7 @@ function Displaylectures() {
     return (
         <HomeLayout>
             <div className="flex flex-col gap-10 items-center justify-center min-h-[90vh] py-10 text-white mx-[5%]">
-                <h1 className="text-center text-2xl font-semibold text-yellow-500">Course Name: {state.title}</h1>
+                <h1 className="text-center text-2xl font-semibold text-yellow-500">Khóa học: {state.title}</h1>
                 {renderContent()}
             </div>
         </HomeLayout>

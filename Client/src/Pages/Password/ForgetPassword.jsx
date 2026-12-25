@@ -16,11 +16,11 @@ function ForgetPassword() {
         event.preventDefault();
 
         if (!email) {
-            toast.error("All fields are mandatory");
+            toast.error("Vui lòng điền đầy đủ thông tin");
             return;
         }
         if (!isEmail(email)) {
-            toast.error("Invalid email id");
+            toast.error("Email không hợp lệ");
             return;
         }
 
@@ -39,11 +39,10 @@ function ForgetPassword() {
                     onSubmit={handleFormSubmit}
                     className="flex flex-col justify-center gap-6 rounded-lg p-4 text-white w-80 h-[26rem] shadow-[0_0_10px_black]"
                 >
-                    <h1 className="text-center text-2xl font-bold">Forgot Password</h1>
+                    <h1 className="text-center text-2xl font-bold">Quên mật khẩu</h1>
 
                     <p>
-                        Enter your registered email, we will send you a verification link on your registered email from
-                        which you can reset your password
+                        Nhập email đã đăng ký, chúng tôi sẽ gửi cho bạn đường dẫn để đặt lại mật khẩu.
                     </p>
 
                     <input
@@ -51,8 +50,8 @@ function ForgetPassword() {
                         type="email"
                         id="email"
                         autoComplete="email"
-                        aria-label="Registered email"
-                        placeholder="Enter your registered email"
+                        aria-label="Email đã đăng ký"
+                        placeholder="Nhập email đã đăng ký"
                         className="bg-transparent px-2 py-1 border"
                         value={email}
                         onChange={(event) => setEmail(event.target.value)}
@@ -63,13 +62,13 @@ function ForgetPassword() {
                         type="submit"
                         disabled={submitting}
                     >
-                        Get Verification Link
+                        Gửi đường dẫn đặt lại
                     </button>
 
                     <p className="text-center">
-                        Already have an account ?{" "}
+                        Đã có tài khoản?{" "}
                         <Link to="/login" className="link text-accent">
-                            Login
+                            Đăng nhập
                         </Link>
                     </p>
                 </form>

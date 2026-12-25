@@ -8,7 +8,7 @@ function getClient() {
     if (!configured) {
         const { CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, CLOUDINARY_API_SECRET } = process.env;
         if (!CLOUDINARY_CLOUD_NAME || !CLOUDINARY_API_KEY || !CLOUDINARY_API_SECRET) {
-            throw new AppError('File uploads are not configured on this server', 503);
+            throw new AppError('Chức năng tải tệp lên chưa được cấu hình trên máy chủ', 503);
         }
         cloudinary.config({
             cloud_name: CLOUDINARY_CLOUD_NAME,
@@ -28,7 +28,7 @@ async function upload(filePath, options = {}) {
         return { public_id: result.public_id, secure_url: result.secure_url };
     } catch (error) {
         console.error('Cloudinary upload failed:', error?.message ?? error);
-        throw new AppError('File upload failed, please try again', 502);
+        throw new AppError('Tải tệp lên không thành công, vui lòng thử lại', 502);
     }
 }
 

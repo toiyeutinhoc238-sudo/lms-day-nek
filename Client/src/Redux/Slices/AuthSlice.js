@@ -37,7 +37,7 @@ function endSession(state) {
 export const createAccount = createAsyncThunk("auth/signup", (data, thunkApi) =>
     apiRequest(
         axiosInstance.post("user/register", data),
-        { loading: "Creating your account...", error: "Failed to create account" },
+        { loading: "Đang tạo tài khoản...", error: "Tạo tài khoản không thành công" },
         thunkApi
     )
 );
@@ -45,7 +45,7 @@ export const createAccount = createAsyncThunk("auth/signup", (data, thunkApi) =>
 export const login = createAsyncThunk("auth/login", (data, thunkApi) =>
     apiRequest(
         axiosInstance.post("user/login", data),
-        { loading: "Signing you in...", error: "Failed to login" },
+        { loading: "Đang đăng nhập...", error: "Đăng nhập không thành công" },
         thunkApi
     )
 );
@@ -53,7 +53,7 @@ export const login = createAsyncThunk("auth/login", (data, thunkApi) =>
 export const googleLogin = createAsyncThunk("auth/googleLogin", (credential, thunkApi) =>
     apiRequest(
         axiosInstance.post("user/google", { credential }),
-        { loading: "Signing in with Google...", error: "Google sign-in failed" },
+        { loading: "Đang đăng nhập bằng Google...", error: "Đăng nhập Google không thành công" },
         thunkApi
     )
 );
@@ -61,7 +61,7 @@ export const googleLogin = createAsyncThunk("auth/googleLogin", (credential, thu
 export const logout = createAsyncThunk("auth/logout", (_, thunkApi) =>
     apiRequest(
         axiosInstance.post("user/logout"),
-        { loading: "Signing you out...", error: "Failed to logout" },
+        { loading: "Đang đăng xuất...", error: "Đăng xuất không thành công" },
         thunkApi
     )
 );
@@ -69,19 +69,19 @@ export const logout = createAsyncThunk("auth/logout", (_, thunkApi) =>
 export const updateProfile = createAsyncThunk("auth/updateProfile", (data, thunkApi) =>
     apiRequest(
         axiosInstance.put("user/update", data),
-        { loading: "Updating your profile...", error: "Failed to update profile" },
+        { loading: "Đang cập nhật hồ sơ...", error: "Cập nhật hồ sơ không thành công" },
         thunkApi
     )
 );
 
 export const getUserData = createAsyncThunk("auth/me", (_, thunkApi) =>
-    apiRequest(axiosInstance.get("user/me"), { error: "Failed to load your profile" }, thunkApi)
+    apiRequest(axiosInstance.get("user/me"), { error: "Không tải được hồ sơ" }, thunkApi)
 );
 
 export const forgetPassword = createAsyncThunk("auth/forgotPassword", (data, thunkApi) =>
     apiRequest(
         axiosInstance.post("user/reset", data),
-        { loading: "Sending the reset link...", error: "Failed to send the reset link" },
+        { loading: "Đang gửi đường dẫn đặt lại...", error: "Không gửi được đường dẫn đặt lại" },
         thunkApi
     )
 );
@@ -89,7 +89,7 @@ export const forgetPassword = createAsyncThunk("auth/forgotPassword", (data, thu
 export const changePassword = createAsyncThunk("auth/changePassword", (data, thunkApi) =>
     apiRequest(
         axiosInstance.post("user/change-password", data),
-        { loading: "Changing your password...", error: "Failed to change password" },
+        { loading: "Đang đổi mật khẩu...", error: "Đổi mật khẩu không thành công" },
         thunkApi
     )
 );
@@ -97,7 +97,7 @@ export const changePassword = createAsyncThunk("auth/changePassword", (data, thu
 export const resetPassword = createAsyncThunk("auth/resetPassword", ({ resetToken, password }, thunkApi) =>
     apiRequest(
         axiosInstance.post(`user/reset/${resetToken}`, { password }),
-        { loading: "Resetting your password...", error: "Failed to reset password" },
+        { loading: "Đang đặt lại mật khẩu...", error: "Đặt lại mật khẩu không thành công" },
         thunkApi
     )
 );

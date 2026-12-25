@@ -20,7 +20,7 @@ describe('cross-site requests', () => {
             raw: '',
         });
         assert.equal(forged.status, 403);
-        assert.equal(forged.body.message, 'Request origin is not allowed');
+        assert.equal(forged.body.message, 'Nguồn gửi yêu cầu không được phép');
     });
 
     it('allows the configured client', async () => {

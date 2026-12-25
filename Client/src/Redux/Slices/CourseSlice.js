@@ -18,13 +18,13 @@ function toFormData(data) {
 }
 
 export const getAllCourse = createAsyncThunk("course/get", async (_, thunkApi) =>
-    apiRequest(axiosInstance.get("/course"), { error: "Failed to get the courses" }, thunkApi)
+    apiRequest(axiosInstance.get("/course"), { error: "Không tải được danh sách khóa học" }, thunkApi)
 );
 
 export const createNewCourse = createAsyncThunk("course/create", (data, thunkApi) =>
     apiRequest(
         axiosInstance.post("/course", toFormData(data)),
-        { loading: "Creating new course...", error: "Failed to create course" },
+        { loading: "Đang tạo khóa học...", error: "Tạo khóa học không thành công" },
         thunkApi
     )
 );
@@ -37,7 +37,7 @@ export const updateCourse = createAsyncThunk("course/update", (data, thunkApi) =
 
     return apiRequest(
         axiosInstance.put(`/course/${data.id}`, body),
-        { loading: "Updating the course...", error: "Failed to update course" },
+        { loading: "Đang cập nhật khóa học...", error: "Cập nhật khóa học không thành công" },
         thunkApi
     );
 });
@@ -45,7 +45,7 @@ export const updateCourse = createAsyncThunk("course/update", (data, thunkApi) =
 export const deleteCourse = createAsyncThunk("course/delete", (id, thunkApi) =>
     apiRequest(
         axiosInstance.delete(`/course/${id}`),
-        { loading: "Deleting the course...", error: "Failed to delete the course" },
+        { loading: "Đang xóa khóa học...", error: "Xóa khóa học không thành công" },
         thunkApi
     )
 );

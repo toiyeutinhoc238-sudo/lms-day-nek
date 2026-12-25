@@ -4,7 +4,7 @@ import env from '../config/env.js';
 import User from '../models/usermodel.js';
 import AppError from '../utils/error.util.js';
 
-const sessionExpired = () => new AppError('Your session has expired, please login again', 401);
+const sessionExpired = () => new AppError('Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại', 401);
 
 /**
  * @isLoggedIn - Middleware to check if the user is authenticated.
@@ -16,7 +16,7 @@ const isLoggedIn = async (req, _res, next) => {
     const { token } = req.cookies;
 
     if (!token) {
-        throw new AppError('Unauthenticated, please login again', 401);
+        throw new AppError('Bạn chưa đăng nhập, vui lòng đăng nhập', 401);
     }
 
     let payload;
@@ -41,7 +41,7 @@ const isLoggedIn = async (req, _res, next) => {
  */
 const authorizedRoles = (...roles) => (req, _res, next) => {
     if (!roles.includes(req.user.role)) {
-        throw new AppError('You do not have permission to access this route', 403);
+        throw new AppError('Bạn không có quyền thực hiện thao tác này', 403);
     }
     next();
 };
@@ -52,7 +52,7 @@ const authorizedRoles = (...roles) => (req, _res, next) => {
  */
 const authorizedSubscriber = (req, _res, next) => {
     if (req.user.role !== 'ADMIN' && req.user.subscription?.status !== 'active') {
-        throw new AppError('Please subscribe to access this content', 403);
+        throw new AppError('Vui lòng đăng ký gói để xem nội dung này', 403);
     }
     next();
 };

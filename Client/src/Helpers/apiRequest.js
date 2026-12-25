@@ -1,6 +1,6 @@
 import toast from "react-hot-toast";
 
-export const errorMessage = (error, fallback = "Something went wrong") =>
+export const errorMessage = (error, fallback = "Đã xảy ra lỗi") =>
     error?.response?.data?.message || fallback;
 
 /**

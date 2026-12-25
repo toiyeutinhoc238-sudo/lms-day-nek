@@ -13,7 +13,7 @@ const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 export const originGuard = (allowedOrigins) => (req, _res, next) => {
     const origin = req.get('origin');
     if (!SAFE_METHODS.has(req.method) && origin && !allowedOrigins.has(origin)) {
-        throw new AppError('Request origin is not allowed', 403);
+        throw new AppError('Nguồn gửi yêu cầu không được phép', 403);
     }
     next();
 };
@@ -22,7 +22,7 @@ const limiter = (options) =>
     rateLimit({
         standardHeaders: 'draft-7',
         legacyHeaders: false,
-        message: { success: false, message: 'Too many requests, please try again later' },
+        message: { success: false, message: 'Bạn thao tác quá nhiều lần, vui lòng thử lại sau' },
         skip: () => process.env.DISABLE_RATE_LIMIT === 'true',
         ...options,
     });

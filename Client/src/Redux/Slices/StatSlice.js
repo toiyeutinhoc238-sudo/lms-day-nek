@@ -12,17 +12,17 @@ const initialState = {
 };
 
 export const getStatsData = createAsyncThunk("stats/get", (_, thunkApi) =>
-    apiRequest(axiosInstance.get("/admin/stats/users"), { error: "Failed to load stats" }, thunkApi)
+    apiRequest(axiosInstance.get("/admin/stats/users"), { error: "Không tải được số liệu" }, thunkApi)
 );
 
 export const getAllUsers = createAsyncThunk("stats/users", (_, thunkApi) =>
-    apiRequest(axiosInstance.get("/user/admin/users"), { error: "Failed to load users" }, thunkApi)
+    apiRequest(axiosInstance.get("/user/admin/users"), { error: "Không tải được danh sách người dùng" }, thunkApi)
 );
 
 export const updateUserRole = createAsyncThunk("stats/updateUserRole", ({ id, role }, thunkApi) =>
     apiRequest(
         axiosInstance.patch(`/user/admin/users/${id}/role`, { role }),
-        { loading: "Updating user role...", error: "Failed to update role" },
+        { loading: "Đang cập nhật vai trò...", error: "Cập nhật vai trò không thành công" },
         thunkApi
     )
 );

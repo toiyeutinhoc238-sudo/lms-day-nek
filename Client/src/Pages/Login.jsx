@@ -22,7 +22,7 @@ function Login() {
     async function onLogin(event) {
         event.preventDefault();
         if (!loginData.email || !loginData.password) {
-            toast.error("Please fill all the details");
+            toast.error("Vui lòng điền đầy đủ thông tin");
             return;
         }
 
@@ -48,7 +48,7 @@ function Login() {
                     onSubmit={onLogin}
                     className="flex flex-col justify-center gap-3 rounded-lg text-white p-4 w-80 shadow-[0_0_10px_black]"
                 >
-                    <h1 className="text-center text-2xl font-bold">Login Page</h1>
+                    <h1 className="text-center text-2xl font-bold">Đăng nhập</h1>
 
                     <div className="flex flex-col gap-1">
                         <label htmlFor="email" className="font-semibold">Email</label>
@@ -58,7 +58,7 @@ function Login() {
                             name="email"
                             id="email"
                             autoComplete="email"
-                            placeholder="Enter your email...."
+                            placeholder="Nhập email của bạn..."
                             className="bg-transparent px-2 py-1 border"
                             onChange={handleUserInput}
                             value={loginData.email}
@@ -66,14 +66,14 @@ function Login() {
                     </div>
 
                     <div className="flex flex-col gap-1">
-                        <label htmlFor="password" className="font-semibold">Password</label>
+                        <label htmlFor="password" className="font-semibold">Mật khẩu</label>
                         <input
                             type="password"
                             required
                             name="password"
                             id="password"
                             autoComplete="current-password"
-                            placeholder="Enter your password...."
+                            placeholder="Nhập mật khẩu..."
                             className="bg-transparent px-2 py-1 border"
                             onChange={handleUserInput}
                             value={loginData.password}
@@ -85,17 +85,17 @@ function Login() {
                         disabled={submitting}
                         className="mt-2 bg-yellow-600 hover:bg-yellow-500 py-2 font-semibold text-lg cursor-pointer transition-all ease-in-out duration-300 rounded-sm disabled:opacity-60"
                     >
-                        Login
+                        Đăng nhập
                     </button>
 
                     <GoogleLoginButton onSuccess={redirectAfterLogin} />
 
                     <Link to="/forget-password" className="text-center link text-accent">
-                        Forgot Password
+                        Quên mật khẩu?
                     </Link>
 
                     <p className="text-center">
-                        Do not have an account ? <Link to="/signup" className="link text-accent">Signup</Link>
+                        Chưa có tài khoản? <Link to="/signup" className="link text-accent">Đăng ký</Link>
                     </p>
                 </form>
             </div>

@@ -31,15 +31,15 @@ function Signup() {
         const { fullName, email, password, avatar } = signupData;
 
         if (!email || !fullName || !password) {
-            toast.error("Please fill all the details");
+            toast.error("Vui lòng điền đầy đủ thông tin");
             return;
         }
         if (fullName.trim().length < 2) {
-            toast.error("Name should be at least 2 characters");
+            toast.error("Họ tên cần ít nhất 2 ký tự");
             return;
         }
         if (!isEmail(email)) {
-            toast.error("Invalid email id");
+            toast.error("Email không hợp lệ");
             return;
         }
         if (!isPassword(password)) {
@@ -85,14 +85,14 @@ function Signup() {
                     onSubmit={createNewAccount}
                     className="flex flex-col justify-center gap-3 rounded-lg text-white p-4 w-80 shadow-[0_0_10px_black]"
                 >
-                    <h1 className="text-center text-2xl font-bold">Registration Page</h1>
+                    <h1 className="text-center text-2xl font-bold">Đăng ký tài khoản</h1>
                     <label htmlFor="image_uploads" className="cursor-pointer">
                         {preview ? (
-                            <img className="w-24 h-24 object-cover rounded-full m-auto" src={preview} alt="Avatar preview" />
+                            <img className="w-24 h-24 object-cover rounded-full m-auto" src={preview} alt="Xem trước ảnh đại diện" />
                         ) : (
                             <BsPersonCircle className="w-24 h-24 rounded-full m-auto" />
                         )}
-                        <span className="block text-center text-sm text-accent mt-1">Choose your photo</span>
+                        <span className="block text-center text-sm text-accent mt-1">Chọn ảnh đại diện</span>
                     </label>
                     <input
                         className="sr-only"
@@ -102,21 +102,21 @@ function Signup() {
                         onChange={getImage}
                     />
 
-                    {field("fullName", "Name", "text", "Enter your FullName....", "name")}
-                    {field("email", "Email", "email", "Enter your email....", "email")}
-                    {field("password", "Password", "password", "Enter your password....", "new-password")}
+                    {field("fullName", "Họ và tên", "text", "Nhập họ và tên...", "name")}
+                    {field("email", "Email", "email", "Nhập email của bạn...", "email")}
+                    {field("password", "Mật khẩu", "password", "Nhập mật khẩu...", "new-password")}
 
                     <button
                         type="submit"
                         disabled={submitting}
                         className="mt-2 bg-yellow-600 hover:bg-yellow-500 py-2 font-semibold text-lg cursor-pointer transition-all ease-in-out duration-300 rounded-sm disabled:opacity-60"
                     >
-                        Create Account
+                        Tạo tài khoản
                     </button>
 
                     <GoogleLoginButton onSuccess={() => navigate("/", { replace: true })} />
                     <p className="text-center">
-                        Already have an account ? <Link to="/login" className="link text-accent">Login</Link>
+                        Đã có tài khoản? <Link to="/login" className="link text-accent">Đăng nhập</Link>
                     </p>
                 </form>
             </div>

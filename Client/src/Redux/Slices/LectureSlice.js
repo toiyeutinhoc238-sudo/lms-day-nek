@@ -12,7 +12,7 @@ const initialState = {
 };
 
 export const getCourseLectures = createAsyncThunk("lecture/get", (courseId, thunkApi) =>
-    apiRequest(axiosInstance.get(`/course/${courseId}`), { error: "Failed to load the lectures" }, thunkApi)
+    apiRequest(axiosInstance.get(`/course/${courseId}`), { error: "Không tải được bài giảng" }, thunkApi)
 );
 
 export const addCourseLectures = createAsyncThunk("lecture/add", (data, thunkApi) => {
@@ -27,7 +27,7 @@ export const addCourseLectures = createAsyncThunk("lecture/add", (data, thunkApi
                 if (event.total) data.onProgress?.(Math.round((event.loaded / event.total) * 100));
             },
         }),
-        { loading: "Adding course lecture...", error: "Failed to add the lecture" },
+        { loading: "Đang thêm bài giảng...", error: "Thêm bài giảng không thành công" },
         thunkApi
     );
 });
@@ -35,7 +35,7 @@ export const addCourseLectures = createAsyncThunk("lecture/add", (data, thunkApi
 export const deleteCourseLecture = createAsyncThunk("lecture/delete", ({ courseId, lectureId }, thunkApi) =>
     apiRequest(
         axiosInstance.delete(`/course/${courseId}/lectures/${lectureId}`),
-        { loading: "Deleting the lecture...", error: "Failed to delete the lecture" },
+        { loading: "Đang xóa bài giảng...", error: "Xóa bài giảng không thành công" },
         thunkApi
     )
 );

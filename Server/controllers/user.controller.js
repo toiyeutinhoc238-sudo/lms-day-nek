@@ -2,7 +2,7 @@ import crypto from 'crypto';
 import mongoose from 'mongoose';
 
 import env from '../config/env.js';
-import User from '../models/usermodel.js';
+import User, { DEFAULT_AVATAR } from '../models/usermodel.js';
 import googleAuth from '../services/googleAuth.js';
 import mailer from '../services/mailer.js';
 import media from '../services/media.js';
@@ -10,7 +10,6 @@ import { clearAuthCookie, setAuthCookie } from '../utils/cookies.js';
 import AppError from '../utils/error.util.js';
 import { assertStrongPassword, normalizeEmail, requireStrings } from '../utils/validate.js';
 
-const DEFAULT_AVATAR = 'https://res.cloudinary.com/du9jzqlpt/image/upload/v1674647316/avatar_drzgxv.jpg';
 const VALID_ROLES = new Set(['USER', 'ADMIN']);
 
 // Older accounts stored the email address as the public_id of the shared default avatar.
@@ -18,9 +17,9 @@ const ownedAsset = (publicId) => (publicId && !publicId.includes('@') ? publicId
 const shouldBeAdmin = (email) => env.adminEmails.has(normalizeEmail(email));
 
 const sanitizeGoogleName = (name, email) => {
-    const base = (name || email.split('@')[0] || 'User').trim();
+    const base = (name || email.split('@')[0] || 'Người dùng').trim();
     if (base.length >= 2) return base.slice(0, 50);
-    return `${base} user`.slice(0, 50);
+    return `Người dùng ${base}`.slice(0, 50);
 };
 
 /**
@@ -41,7 +40,7 @@ export const register = async (req, res) => {
     assertStrongPassword(password);
 
     if (await User.exists({ email: normalizeEmail(email) })) {
-        throw new AppError('Email already exists', 409);
+        throw new AppError('Email này đã được đăng ký', 409);
     }
 
     const user = new User({
@@ -67,7 +66,7 @@ export const register = async (req, res) => {
     setAuthCookie(res, user);
     res.status(201).json({
         success: true,
-        message: 'User registered successfully',
+        message: 'Đăng ký tài khoản thành công',
         user,
     });
 };
@@ -80,10 +79,10 @@ export const login = async (req, res) => {
 
     const user = await User.findOne({ email: normalizeEmail(email) }).select('+password');
     if (user && !user.password && user.authProvider === 'google') {
-        throw new AppError('This account uses Google Sign-In. Please sign in with Google.', 400);
+        throw new AppError('Tài khoản này đăng nhập bằng Google. Vui lòng dùng nút đăng nhập Google.', 400);
     }
     if (!user || !(await user.comparePassword(password))) {
-        throw new AppError('Email or password does not match', 400);
+        throw new AppError('Email hoặc mật khẩu không đúng', 400);
     }
 
     if (shouldBeAdmin(user.email) && user.role !== 'ADMIN') {
@@ -94,7 +93,7 @@ export const login = async (req, res) => {
     setAuthCookie(res, user);
     res.status(200).json({
         success: true,
-        message: 'User logged in successfully',
+        message: 'Đăng nhập thành công',
         user,
     });
 };
@@ -139,7 +138,7 @@ export const googleLogin = async (req, res) => {
     setAuthCookie(res, user);
     res.status(200).json({
         success: true,
-        message: 'Signed in with Google successfully',
+        message: 'Đăng nhập bằng Google thành công',
         user,
     });
 };
@@ -151,7 +150,7 @@ export const logout = async (_req, res) => {
     clearAuthCookie(res);
     res.status(200).json({
         success: true,
-        message: 'User logged out successfully',
+        message: 'Đã đăng xuất',
     });
 };
 
@@ -162,7 +161,7 @@ export const getProfile = async (req, res) => {
     const user = await User.findById(req.user.id);
     res.status(200).json({
         success: true,
-        message: 'User details',
+        message: 'Thông tin người dùng',
         user,
     });
 };
@@ -180,25 +179,25 @@ export const forgotPassword = async (req, res) => {
 
         const resetUrl = `${env.frontendUrl}/reset-password/${resetToken}`;
         const html = `
-            <p>You can reset your password by clicking <a href="${resetUrl}" target="_blank">Reset your password</a>.</p>
-            <p>If the link does not work, copy this address into a new tab:<br>${resetUrl}</p>
-            <p>The link expires in 15 minutes. If you have not requested this, kindly ignore.</p>`;
+            <p>Bạn có thể đặt lại mật khẩu bằng cách nhấn vào <a href="${resetUrl}" target="_blank">Đặt lại mật khẩu</a>.</p>
+            <p>Nếu đường dẫn không mở được, hãy sao chép địa chỉ sau vào một tab mới:<br>${resetUrl}</p>
+            <p>Đường dẫn hết hạn sau 15 phút. Nếu bạn không yêu cầu, vui lòng bỏ qua email này.</p>`;
 
         try {
-            await mailer.send({ to: user.email, subject: 'Reset Password', html });
+            await mailer.send({ to: user.email, subject: 'Đặt lại mật khẩu', html });
         } catch (error) {
             console.error('Could not send the password reset email:', error.message);
             user.forgotPasswordExpiry = undefined;
             user.forgotPasswordToken = undefined;
             await user.save();
-            throw new AppError('Could not send the reset email, please try again later', 502);
+            throw new AppError('Không gửi được email đặt lại mật khẩu, vui lòng thử lại sau', 502);
         }
     }
 
     // The same answer either way, so this form cannot be used to discover who has an account.
     res.status(200).json({
         success: true,
-        message: 'If that email is registered, a reset link has been sent to it',
+        message: 'Nếu email đã được đăng ký, đường dẫn đặt lại mật khẩu đã được gửi đến đó',
     });
 };
 
@@ -220,7 +219,7 @@ export const resetPassword = async (req, res) => {
     }).select('+forgotPasswordToken +forgotPasswordExpiry');
 
     if (!user) {
-        throw new AppError('Token is invalid or expired, please try again', 400);
+        throw new AppError('Đường dẫn không hợp lệ hoặc đã hết hạn, vui lòng thử lại', 400);
     }
 
     user.password = password;
@@ -230,7 +229,7 @@ export const resetPassword = async (req, res) => {
 
     res.status(200).json({
         success: true,
-        message: 'Password changed successfully',
+        message: 'Đổi mật khẩu thành công',
     });
 };
 
@@ -243,10 +242,10 @@ export const changePassword = async (req, res) => {
 
     const user = await User.findById(req.user.id).select('+password');
     if (!user.password) {
-        throw new AppError('Google accounts do not have a local password to change', 400);
+        throw new AppError('Tài khoản Google không có mật khẩu riêng để đổi', 400);
     }
     if (!(await user.comparePassword(oldPassword))) {
-        throw new AppError('Invalid old password', 400);
+        throw new AppError('Mật khẩu cũ không đúng', 400);
     }
 
     user.password = newPassword;
@@ -256,7 +255,7 @@ export const changePassword = async (req, res) => {
     setAuthCookie(res, user);
     res.status(200).json({
         success: true,
-        message: 'Password changed successfully',
+        message: 'Đổi mật khẩu thành công',
     });
 };
 
@@ -284,7 +283,7 @@ export const updateUser = async (req, res) => {
 
     res.status(200).json({
         success: true,
-        message: 'User details updated successfully',
+        message: 'Cập nhật hồ sơ thành công',
         user,
     });
 };
@@ -299,7 +298,7 @@ export const listUsers = async (_req, res) => {
 
     res.status(200).json({
         success: true,
-        message: 'Users loaded successfully',
+        message: 'Đã tải danh sách người dùng',
         users,
     });
 };
@@ -313,18 +312,18 @@ export const updateUserRole = async (req, res) => {
     const normalizedRole = role.toUpperCase();
 
     if (!mongoose.isValidObjectId(id)) {
-        throw new AppError('Invalid user id', 400);
+        throw new AppError('Mã người dùng không hợp lệ', 400);
     }
     if (!VALID_ROLES.has(normalizedRole)) {
-        throw new AppError('Role must be USER or ADMIN', 400);
+        throw new AppError('Vai trò chỉ có thể là USER hoặc ADMIN', 400);
     }
     if (id === req.user.id && normalizedRole !== 'ADMIN') {
-        throw new AppError('You cannot remove your own admin role', 400);
+        throw new AppError('Bạn không thể tự bỏ quyền quản trị của mình', 400);
     }
 
     const user = await User.findById(id);
     if (!user) {
-        throw new AppError('User not found', 404);
+        throw new AppError('Không tìm thấy người dùng', 404);
     }
 
     user.role = normalizedRole;
@@ -332,7 +331,7 @@ export const updateUserRole = async (req, res) => {
 
     res.status(200).json({
         success: true,
-        message: `Updated ${user.email} role to ${normalizedRole}`,
+        message: `Đã đổi vai trò của ${user.email} thành ${normalizedRole === 'ADMIN' ? 'quản trị viên' : 'học viên'}`,
         user,
     });
 };

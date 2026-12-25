@@ -5,6 +5,9 @@ import { model, Schema } from 'mongoose';
 
 import env from '../config/env.js';
 
+// Shipped with the client (Client/public), so it is served from our own site.
+export const DEFAULT_AVATAR = '/default-avatar.svg';
+
 /**
  * @userSchema - Mongoose schema for storing user details, including personal information, password, subscription, and role.
  * The schema also includes methods for password encryption, JWT token generation, and password reset functionality.
@@ -12,27 +15,27 @@ import env from '../config/env.js';
 const userSchema = new Schema({
     fullName: {
         type: String,
-        required: [true, 'Name is required'],
-        minLength: [2, 'Name must be at least 2 characters'],
-        maxLength: [50, 'Name should be less than 50 characters'],
+        required: [true, 'Vui lòng nhập họ tên'],
+        minLength: [2, 'Họ tên cần ít nhất 2 ký tự'],
+        maxLength: [50, 'Họ tên không được quá 50 ký tự'],
         lowercase: true,
         trim: true,
     },
     email: {
         type: String,
-        required: [true, 'Email is required'],
+        required: [true, 'Vui lòng nhập email'],
         lowercase: true,
         trim: true,
         unique: true,
         match: [
             /^(([^<>()[\]\\.,;:\s@"]+(\.[^<>()[\]\\.,;:\s@"]+)*)|(".+"))@((\[[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\])|(([a-zA-Z\-0-9]+\.)+[a-zA-Z]{2,}))$/,
-            'Please fill in a valid email address',
+            'Vui lòng nhập địa chỉ email hợp lệ',
         ],
     },
     password: {
         type: String,
-        required: [function () { return this.authProvider !== 'google'; }, 'Password is required'],
-        minLength: [8, 'Password must be at least 8 characters'],
+        required: [function () { return this.authProvider !== 'google'; }, 'Vui lòng nhập mật khẩu'],
+        minLength: [8, 'Mật khẩu cần ít nhất 8 ký tự'],
         select: false,
     },
     authProvider: {
@@ -77,6 +80,16 @@ const userSchema = new Schema({
 userSchema.index({ 'subscription.id': 1 }, { sparse: true });
 userSchema.index({ 'subscription.status': 1 });
 userSchema.index({ forgotPasswordToken: 1 }, { sparse: true });
+
+// Accounts without a picture of their own used to point at a shared image on a third-party
+// Cloudinary account. Swap in the local one when loaded; the next save() stores it.
+userSchema.post('init', function () {
+    const { public_id: publicId, secure_url: url } = this.avatar ?? {};
+    const hasOwnUpload = Boolean(publicId) && !publicId.includes('@');
+    if (!hasOwnUpload && url?.startsWith('https://res.cloudinary.com/')) {
+        this.avatar.secure_url = DEFAULT_AVATAR;
+    }
+});
 
 userSchema.pre('save', async function () {
     if (!this.isModified('password') || !this.password) return;

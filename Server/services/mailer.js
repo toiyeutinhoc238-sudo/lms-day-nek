@@ -8,7 +8,7 @@ function getTransporter() {
     if (!transporter) {
         const { SMTP_HOST, SMTP_PORT, SMTP_USERNAME, SMTP_PASSWORD } = process.env;
         if (!SMTP_HOST) {
-            throw new AppError('Email is not configured on this server', 503);
+            throw new AppError('Chức năng gửi email chưa được cấu hình trên máy chủ', 503);
         }
         const port = Number(SMTP_PORT) || 587;
         transporter = nodemailer.createTransport({

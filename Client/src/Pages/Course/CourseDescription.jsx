@@ -25,31 +25,31 @@ function CourseDescripition() {
                         <div className="space-y-3">
                             <img
                                 className="w-full h-64 object-cover"
-                                alt={`${state.title} thumbnail`}
+                                alt={`Ảnh bìa ${state.title}`}
                                 src={optimizedImage(state.thumbnail?.secure_url, 800)}
                             />
                             <div className="flex flex-col items-center justify-center text-xl font-semibold">
-                                <p>Total lectures : {state.numberOfLectures}</p>
-                                <p>Instructor : {state.createdBy}</p>
+                                <p>Số bài giảng: {state.numberOfLectures}</p>
+                                <p>Giảng viên: {state.createdBy}</p>
                             </div>
                         </div>
 
                         <div className="space-y-3 text-xl">
-                            <p className="text-yellow-500">Course description:</p>
+                            <p className="text-yellow-500">Mô tả khóa học:</p>
                             <p className="lg:h-60">{state.description}</p>
                             {isLoggedIn ? (
                                 <button
                                     onClick={() => navigate("/course/displaylecture", { state: { ...state } })}
                                     className={actionClass}
                                 >
-                                    Watch lectures
+                                    Xem bài giảng
                                 </button>
                             ) : (
                                 <button
                                     onClick={() => navigate("/login", { state: { from: location } })}
                                     className={actionClass}
                                 >
-                                    Login to watch lectures
+                                    Đăng nhập để xem bài giảng
                                 </button>
                             )}
                         </div>

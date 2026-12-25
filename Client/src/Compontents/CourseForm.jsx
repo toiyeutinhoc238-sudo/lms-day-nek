@@ -8,6 +8,7 @@ import { useObjectUrl } from "../Helpers/useObjectUrl";
 
 // Mirrors the limits in Server/models/course.model.js
 const LIMITS = { title: [8, 60], description: [8, 200] };
+const FIELD_LABELS = { title: "Tiêu đề", description: "Mô tả" };
 
 const inputClass = "bg-transparent px-2 py-1 border";
 
@@ -36,12 +37,12 @@ function CourseForm({ heading, submitLabel, backTo, initialValues = {}, currentI
 
         const { title, createdBy, category, description, thumbnail } = values;
         if (![title, createdBy, category, description].every((value) => value.trim()) || !(thumbnail || currentImage)) {
-            toast.error("All fields are mandatory");
+            toast.error("Vui lòng điền đầy đủ thông tin");
             return;
         }
         for (const [field, [min]] of Object.entries(LIMITS)) {
             if (values[field].trim().length < min) {
-                toast.error(`The course ${field} needs at least ${min} characters`);
+                toast.error(`${FIELD_LABELS[field]} khóa học cần ít nhất ${min} ký tự`);
                 return;
             }
         }
@@ -80,7 +81,7 @@ function CourseForm({ heading, submitLabel, backTo, initialValues = {}, currentI
                 onSubmit={handleSubmit}
                 className="flex flex-col justify-center gap-5 rounded-lg p-4 relative text-white w-[80vw] md:w-[700px] shadow-[0_0_10px_black]"
             >
-                <Link to={backTo} aria-label="Back" className="absolute left-4 top-5 text-xl text-accent">
+                <Link to={backTo} aria-label="Quay lại" className="absolute left-4 top-5 text-xl text-accent">
                     <AiOutlineArrowLeft />
                 </Link>
 
@@ -90,10 +91,10 @@ function CourseForm({ heading, submitLabel, backTo, initialValues = {}, currentI
                     <div className="space-y-2">
                         <label htmlFor="image_uploads" className="block cursor-pointer">
                             {preview ? (
-                                <img className="w-full h-44 object-cover border" src={preview} alt="Course thumbnail preview" />
+                                <img className="w-full h-44 object-cover border" src={preview} alt="Xem trước ảnh bìa khóa học" />
                             ) : (
                                 <span className="w-full h-44 flex items-center justify-center border font-bold text-lg">
-                                    Upload your course thumbnail
+                                    Tải ảnh bìa khóa học lên
                                 </span>
                             )}
                         </label>
@@ -104,21 +105,21 @@ function CourseForm({ heading, submitLabel, backTo, initialValues = {}, currentI
                             accept=".jpg,.jpeg,.png,.webp"
                             onChange={handleImageUpload}
                         />
-                        {field("title", "Course title", "Enter course title")}
+                        {field("title", "Tiêu đề khóa học", "Nhập tiêu đề khóa học")}
                     </div>
 
                     <div className="flex flex-col gap-2">
-                        {field("createdBy", "Course Instructor", "Enter course instructor")}
-                        {field("category", "Course category", "Enter course category")}
+                        {field("createdBy", "Giảng viên", "Nhập tên giảng viên")}
+                        {field("category", "Danh mục", "Nhập danh mục khóa học")}
                         <div className="flex flex-col gap-1">
                             <label className="text-lg font-semibold" htmlFor="description">
-                                Course description
+                                Mô tả khóa học
                             </label>
                             <textarea
                                 required
                                 name="description"
                                 id="description"
-                                placeholder="Enter course description"
+                                placeholder="Nhập mô tả khóa học"
                                 maxLength={LIMITS.description[1]}
                                 className={`${inputClass} h-24 resize-none`}
                                 value={values.description}
@@ -136,7 +137,7 @@ function CourseForm({ heading, submitLabel, backTo, initialValues = {}, currentI
                     disabled={submitting}
                     className="w-full bg-yellow-600 text-lg hover:bg-yellow-500 transition-all duration-300 ease-in-out py-2 rounded-sm font-semibold disabled:opacity-60 disabled:cursor-wait"
                 >
-                    {submitting ? "Saving..." : submitLabel}
+                    {submitting ? "Đang lưu..." : submitLabel}
                 </button>
             </form>
         </div>
