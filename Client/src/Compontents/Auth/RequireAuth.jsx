@@ -1,5 +1,5 @@
 import { useSelector } from "react-redux";
-import { Navigate, Outlet, useLocation } from "react-router-dom";
+import { Navigate, Outlet, useLocation } from "react-router";
 
 function RequireAuth({ allowedRoles }) {
     const { isLoggedIn, role } = useSelector((state) => state.auth);

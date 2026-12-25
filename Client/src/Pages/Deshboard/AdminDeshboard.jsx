@@ -1,278 +1,323 @@
-import { ArcElement, BarElement, CategoryScale, Chart as ChartJS, Legend, LinearScale, Title, Tooltip } from "chart.js";
-import { useEffect, useState } from "react";
-import { Bar, Pie } from "react-chartjs-2";
+import { useCallback, useEffect, useState } from "react";
 import {
     BsBook,
-    BsCollectionPlayFill,
+    BsCollectionPlay,
     BsPencilSquare,
-    BsPeopleFill,
-    BsPersonBadge,
-    BsShieldLockFill,
+    BsPeople,
+    BsPlayCircle,
+    BsPlusLg,
+    BsSearch,
+    BsShieldLock,
     BsTrash,
 } from "react-icons/bs";
 import { useDispatch, useSelector } from "react-redux";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router";
 
+import Avatar from "../../Compontents/Avatar";
+import { RankedBars, SegmentedBar, StatTile } from "../../Compontents/Charts";
+import CourseImage from "../../Compontents/CourseImage";
+import PageHeader from "../../Compontents/PageHeader";
+import { EmptyState, ErrorState } from "../../Compontents/States";
+import { normalizeText, summarizeCourses } from "../../Helpers/courses";
 import { ROLE_LABELS } from "../../Helpers/labels";
-import HomeLayout from "../../Layouts/HomeLayout";
+import { useConfirm } from "../../Helpers/useConfirm";
+import { usePageTitle } from "../../Helpers/usePageTitle";
 import { deleteCourse, getAllCourse } from "../../Redux/Slices/CourseSlice";
 import { getAllUsers, getStatsData, updateUserRole } from "../../Redux/Slices/StatSlice";
 
-ChartJS.register(ArcElement, Tooltip, Legend, CategoryScale, LinearScale, BarElement, Title);
-
-// The defaults are meant for a light page: labels and grid lines vanish on ours.
-ChartJS.defaults.color = "#d1d5db";
-ChartJS.defaults.borderColor = "rgba(255, 255, 255, 0.12)";
-
-const chartOptions = { maintainAspectRatio: false };
-const barChartOptions = { ...chartOptions, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } };
-
-const actionClass = "transition-all ease-in-out duration-300 text-xl py-2 px-3 rounded-md font-bold";
-
-function StatCard({ label, value, icon }) {
-    return (
-        <div className="flex items-center justify-between p-5 gap-5 rounded-md shadow-md">
-            <div className="flex flex-col items-center">
-                <p className="font-semibold">{label}</p>
-                <h3 className="text-4xl font-bold">{value}</h3>
-            </div>
-            {icon}
-        </div>
-    );
-}
+const tableSkeleton = (
+    <div role="status" className="space-y-3 p-4">
+        <span className="sr-only">Đang tải</span>
+        <div className="skeleton h-10 w-full" />
+        <div className="skeleton h-10 w-full" />
+        <div className="skeleton h-10 w-full" />
+    </div>
+);
 
 function AdminDeshboard() {
     const dispatch = useDispatch();
     const navigate = useNavigate();
+    usePageTitle("Quản trị");
 
     const currentUser = useSelector((state) => state.auth.data);
-    const { allUsersCount, adminUsersCount, googleUsersCount, totalCoursesCount, users } = useSelector(
+    const { statsStatus, allUsersCount, adminUsersCount, googleUsersCount, usersStatus, users } = useSelector(
         (state) => state.stat
     );
-    const courses = useSelector((state) => state.course.courseData);
+    const { courseData: courses, status: courseStatus } = useSelector((state) => state.course);
     const [updatingUserId, setUpdatingUserId] = useState(null);
+    const [userSearch, setUserSearch] = useState("");
+    const [confirm, confirmDialog] = useConfirm();
 
-    useEffect(() => {
+    const load = useCallback(() => {
         // Independent requests, so they run in parallel.
         dispatch(getAllCourse());
         dispatch(getStatsData());
         dispatch(getAllUsers());
     }, [dispatch]);
 
-    const regularUsersCount = Math.max(0, allUsersCount - adminUsersCount);
-    const localUsersCount = Math.max(0, allUsersCount - googleUsersCount);
+    useEffect(() => {
+        load();
+    }, [load]);
 
-    const roleData = {
-        labels: ["Học viên", "Quản trị viên"],
-        datasets: [
-            {
-                label: "Tài khoản theo vai trò",
-                data: [regularUsersCount, adminUsersCount],
-                backgroundColor: ["#eab308", "#22c55e"],
-                borderColor: ["#eab308", "#22c55e"],
-                borderWidth: 1,
-            },
-        ],
-    };
+    const totals = summarizeCourses(courses);
+    // Figures from an earlier visit stay on screen while they are being refreshed.
+    const statsReady = statsStatus === "succeeded" || allUsersCount > 0;
+    const coursesReady = courseStatus === "succeeded" || courses.length > 0;
 
-    const providerData = {
-        labels: ["Đăng nhập Google", "Email và mật khẩu", "Khóa học"],
-        datasets: [
-            {
-                label: "Tổng quan hệ thống",
-                data: [googleUsersCount, localUsersCount, totalCoursesCount || courses.length],
-                backgroundColor: ["#3b82f6", "#f59e0b", "#10b981"],
-            },
-        ],
-    };
+    const term = normalizeText(userSearch.trim());
+    const visibleUsers = users.filter(
+        (user) => !term || normalizeText(user.fullName).includes(term) || normalizeText(user.email).includes(term)
+    );
 
-    async function onCourseDelete(id) {
-        if (window.confirm("Bạn có chắc muốn xóa khóa học này?")) {
-            await dispatch(deleteCourse(id));
+    async function onCourseDelete(course) {
+        const agreed = await confirm({
+            title: "Xóa khóa học?",
+            message: `"${course.title}" và toàn bộ bài giảng sẽ bị xóa vĩnh viễn.`,
+            confirmLabel: "Xóa khóa học",
+            danger: true,
+        });
+        if (agreed) {
+            await dispatch(deleteCourse(course._id));
         }
     }
 
     async function onRoleToggle(user) {
         const nextRole = user.role === "ADMIN" ? "USER" : "ADMIN";
-        if (!window.confirm(`Đổi vai trò của ${user.email} thành ${ROLE_LABELS[nextRole]}?`)) return;
+        const agreed = await confirm({
+            title: "Đổi vai trò?",
+            message: `Đổi vai trò của ${user.email} thành ${ROLE_LABELS[nextRole]}?`,
+            confirmLabel: "Đổi vai trò",
+        });
+        if (!agreed) return;
         setUpdatingUserId(user._id);
         await dispatch(updateUserRole({ id: user._id, role: nextRole }));
         setUpdatingUserId(null);
     }
 
-    return (
-        <HomeLayout>
-            <div className="min-h-[90vh] pt-16 flex flex-col gap-10 text-white">
-                <h1 className="text-center text-3xl sm:text-5xl font-semibold text-yellow-500">Bảng quản trị</h1>
-
-                <div className="grid md:grid-cols-2 gap-5 m-auto md:mx-10 px-4 md:px-0 w-full md:w-auto">
-                    <div className="flex flex-col items-center gap-10 p-5 shadow-lg rounded-md min-w-0">
-                        <div className="relative w-full h-80">
-                            <Pie data={roleData} options={chartOptions} />
-                        </div>
-                        <div className="grid sm:grid-cols-2 gap-5">
-                            <StatCard
-                                label="Tổng người dùng"
-                                value={allUsersCount}
-                                icon={<BsPeopleFill className="text-yellow-500 text-5xl" />}
-                            />
-                            <StatCard
-                                label="Quản trị viên"
-                                value={adminUsersCount}
-                                icon={<BsShieldLockFill className="text-green-500 text-5xl" />}
-                            />
-                        </div>
-                    </div>
-
-                    <div className="flex flex-col items-center gap-10 p-5 shadow-lg rounded-md min-w-0">
-                        <div className="relative w-full h-80">
-                            <Bar data={providerData} options={barChartOptions} />
-                        </div>
-                        <div className="grid sm:grid-cols-2 gap-5">
-                            <StatCard
-                                label="Tài khoản Google"
-                                value={googleUsersCount}
-                                icon={<BsPersonBadge className="text-blue-400 text-5xl" />}
-                            />
-                            <StatCard
-                                label="Tổng khóa học"
-                                value={totalCoursesCount || courses.length}
-                                icon={<BsBook className="text-emerald-400 text-5xl" />}
-                            />
-                        </div>
-                    </div>
+    function renderOverview() {
+        if (statsStatus === "failed" && !statsReady) {
+            return <ErrorState title="Không tải được số liệu" onRetry={load} />;
+        }
+        return (
+            <>
+                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                    <StatTile label="Người dùng" value={allUsersCount} icon={BsPeople} loading={!statsReady} />
+                    <StatTile label="Quản trị viên" value={adminUsersCount} icon={BsShieldLock} loading={!statsReady} />
+                    <StatTile label="Khóa học" value={totals.courses} icon={BsBook} loading={!coursesReady} />
+                    <StatTile label="Bài giảng" value={totals.lectures} icon={BsPlayCircle} loading={!coursesReady} />
                 </div>
-
-                <div className="w-[90%] lg:w-[80%] self-center flex flex-col items-center justify-center gap-6">
-                    <div className="flex w-full items-center justify-between gap-4">
-                        <h2 className="text-2xl sm:text-3xl font-semibold">Phân quyền người dùng</h2>
+                {statsReady && coursesReady && (
+                    <div className="grid gap-4 lg:grid-cols-3">
+                        <SegmentedBar
+                            title="Cách đăng nhập"
+                            parts={[
+                                { name: "Google", value: googleUsersCount, slot: 1 },
+                                {
+                                    name: "Email và mật khẩu",
+                                    value: Math.max(0, allUsersCount - googleUsersCount),
+                                    slot: 2,
+                                },
+                            ]}
+                        />
+                        <SegmentedBar
+                            title="Vai trò"
+                            parts={[
+                                { name: "Học viên", value: Math.max(0, allUsersCount - adminUsersCount), slot: 1 },
+                                { name: "Quản trị viên", value: adminUsersCount, slot: 2 },
+                            ]}
+                        />
+                        <RankedBars title="Khóa học theo danh mục" items={totals.categories} />
                     </div>
+                )}
+            </>
+        );
+    }
 
-                    <div className="overflow-x-auto w-full">
-                        <table className="table">
-                            <thead>
-                                <tr>
-                                    <th>STT</th>
-                                    <th>Họ tên</th>
-                                    <th>Email</th>
-                                    <th>Đăng nhập bằng</th>
-                                    <th>Vai trò</th>
-                                    <th>Thao tác</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {users.map((user, index) => {
-                                    const isSelf = user._id === currentUser?._id;
-                                    const isAdmin = user.role === "ADMIN";
-                                    return (
-                                        <tr key={user._id}>
-                                            <td>{index + 1}</td>
-                                            <td className="capitalize min-w-36">{user.fullName}</td>
-                                            <td>{user.email}</td>
-                                            <td>{user.authProvider === "google" ? "Google" : "Email"}</td>
-                                            <td>
-                                                <span
-                                                    className={`badge font-semibold ${
-                                                        isAdmin ? "badge-success" : "badge-warning"
-                                                    }`}
-                                                >
-                                                    {ROLE_LABELS[user.role]}
-                                                </span>
-                                            </td>
-                                            <td>
-                                                <button
-                                                    disabled={isSelf || updatingUserId === user._id}
-                                                    onClick={() => onRoleToggle(user)}
-                                                    className={`px-3 py-1 rounded text-sm font-semibold transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
-                                                        isAdmin
-                                                            ? "bg-red-600 hover:bg-red-500"
-                                                            : "bg-yellow-600 hover:bg-yellow-500"
-                                                    }`}
-                                                >
-                                                    {isSelf ? "Tài khoản của bạn" : isAdmin ? "Chuyển thành học viên" : "Cấp quyền quản trị"}
-                                                </button>
-                                            </td>
-                                        </tr>
-                                    );
-                                })}
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
+    function renderUsers() {
+        if (!users.length && usersStatus === "failed") {
+            return <ErrorState title="Không tải được danh sách người dùng" onRetry={() => dispatch(getAllUsers())} />;
+        }
+        if (!users.length && usersStatus !== "succeeded") return <div className="surface">{tableSkeleton}</div>;
+        if (!visibleUsers.length) return <EmptyState icon={BsSearch} title="Không tìm thấy người dùng nào" />;
 
-                <div className="w-[90%] lg:w-[80%] self-center flex flex-col items-center justify-center gap-10 mb-10">
-                    <div className="flex w-full items-center justify-between gap-4">
-                        <h2 className="text-2xl sm:text-3xl font-semibold">Danh sách khóa học</h2>
-                        <button
-                            onClick={() => navigate("/course/create")}
-                            className="w-fit bg-yellow-500 hover:bg-yellow-600 transition-all ease-in-out duration-300 rounded py-2 px-2 sm:px-4 font-semibold sm:text-lg cursor-pointer"
-                        >
-                            Tạo khóa học mới
-                        </button>
-                    </div>
-
-                    <div className="overflow-x-auto w-full">
-                        <table className="table">
-                            <thead>
-                                <tr>
-                                    <th>STT</th>
-                                    <th>Tiêu đề</th>
-                                    <th>Danh mục</th>
-                                    <th>Giảng viên</th>
-                                    <th>Số bài giảng</th>
-                                    <th>Mô tả</th>
-                                    <th>Thao tác</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {courses.map((course, index) => (
-                                    <tr key={course._id}>
-                                        <td>{index + 1}</td>
-                                        <td className="min-w-40">{course.title}</td>
-                                        <td>{course.category}</td>
-                                        <td>{course.createdBy}</td>
-                                        <td>{course.numberOfLectures}</td>
-                                        <td className="min-w-64">
-                                            <p className="line-clamp-2">{course.description}</p>
-                                        </td>
-                                        <td>
-                                            <div className="flex items-center gap-4">
-                                                <button
-                                                    aria-label={`Xem bài giảng của ${course.title}`}
-                                                    title="Bài giảng"
-                                                    className={`${actionClass} bg-green-500 hover:bg-green-600`}
-                                                    onClick={() =>
-                                                        navigate("/course/displaylecture", { state: { ...course } })
-                                                    }
-                                                >
-                                                    <BsCollectionPlayFill />
-                                                </button>
-                                                <button
-                                                    aria-label={`Sửa ${course.title}`}
-                                                    title="Sửa"
-                                                    className={`${actionClass} bg-yellow-500 hover:bg-yellow-600`}
-                                                    onClick={() => navigate("/course/edit", { state: { ...course } })}
-                                                >
-                                                    <BsPencilSquare />
-                                                </button>
-                                                <button
-                                                    aria-label={`Xóa ${course.title}`}
-                                                    title="Xóa"
-                                                    className={`${actionClass} bg-red-500 hover:bg-red-600`}
-                                                    onClick={() => onCourseDelete(course._id)}
-                                                >
-                                                    <BsTrash />
-                                                </button>
+        return (
+            <div className="surface overflow-x-auto">
+                <table className="table">
+                    <thead>
+                        <tr>
+                            <th>Người dùng</th>
+                            <th>Đăng nhập bằng</th>
+                            <th>Vai trò</th>
+                            <th>Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {visibleUsers.map((user) => {
+                            const isSelf = user._id === currentUser?._id;
+                            const isAdmin = user.role === "ADMIN";
+                            return (
+                                <tr key={user._id}>
+                                    <td>
+                                        <div className="flex items-center gap-3">
+                                            <Avatar src={user.avatar?.secure_url} size={80} className="size-10" />
+                                            <div className="min-w-36">
+                                                <p className="font-medium capitalize">{user.fullName}</p>
+                                                <p className="text-sm text-base-content/70">{user.email}</p>
                                             </div>
-                                        </td>
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
+                                        </div>
+                                    </td>
+                                    <td>{user.authProvider === "google" ? "Google" : "Email"}</td>
+                                    <td>
+                                        <span
+                                            className={`badge whitespace-nowrap ${isAdmin ? "badge-soft badge-primary" : "badge-ghost"}`}
+                                        >
+                                            {ROLE_LABELS[user.role]}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        {isSelf ? (
+                                            <span className="text-sm text-base-content/70">Tài khoản của bạn</span>
+                                        ) : (
+                                            <button
+                                                type="button"
+                                                disabled={updatingUserId === user._id}
+                                                onClick={() => onRoleToggle(user)}
+                                                className="btn btn-sm whitespace-nowrap border-base-300 bg-base-100"
+                                            >
+                                                {isAdmin ? "Chuyển thành học viên" : "Cấp quyền quản trị"}
+                                            </button>
+                                        )}
+                                    </td>
+                                </tr>
+                            );
+                        })}
+                    </tbody>
+                </table>
+            </div>
+        );
+    }
+
+    function renderCourses() {
+        if (!courses.length && courseStatus === "failed") {
+            return <ErrorState title="Không tải được danh sách khóa học" onRetry={() => dispatch(getAllCourse())} />;
+        }
+        if (!coursesReady) return <div className="surface">{tableSkeleton}</div>;
+        if (!courses.length) {
+            return <EmptyState title="Chưa có khóa học nào" message="Tạo khóa học đầu tiên để bắt đầu." />;
+        }
+
+        return (
+            <div className="surface overflow-x-auto">
+                <table className="table">
+                    <thead>
+                        <tr>
+                            <th>Khóa học</th>
+                            <th>Danh mục</th>
+                            <th>Giảng viên</th>
+                            <th>Bài giảng</th>
+                            <th>Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {courses.map((course) => (
+                            <tr key={course._id}>
+                                <td>
+                                    <div className="flex items-center gap-3">
+                                        <CourseImage
+                                            src={course.thumbnail?.secure_url}
+                                            width={160}
+                                            className="h-12 w-20 shrink-0 rounded-lg"
+                                        />
+                                        <p className="min-w-44 font-medium">{course.title}</p>
+                                    </div>
+                                </td>
+                                <td>{course.category}</td>
+                                <td>{course.createdBy}</td>
+                                <td>{course.numberOfLectures}</td>
+                                <td>
+                                    <div className="flex items-center gap-1">
+                                        <button
+                                            type="button"
+                                            aria-label={`Xem bài giảng của ${course.title}`}
+                                            title="Bài giảng"
+                                            className="btn btn-ghost btn-square btn-sm"
+                                            onClick={() => navigate("/course/displaylecture", { state: { ...course } })}
+                                        >
+                                            <BsCollectionPlay />
+                                        </button>
+                                        <button
+                                            type="button"
+                                            aria-label={`Sửa ${course.title}`}
+                                            title="Sửa"
+                                            className="btn btn-ghost btn-square btn-sm"
+                                            onClick={() => navigate("/course/edit", { state: { ...course } })}
+                                        >
+                                            <BsPencilSquare />
+                                        </button>
+                                        <button
+                                            type="button"
+                                            aria-label={`Xóa ${course.title}`}
+                                            title="Xóa"
+                                            className="btn btn-ghost btn-square btn-sm text-error"
+                                            onClick={() => onCourseDelete(course)}
+                                        >
+                                            <BsTrash />
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
+            </div>
+        );
+    }
+
+    return (
+        <div className="mx-auto max-w-6xl space-y-10 px-4 py-10">
+            <PageHeader
+                title="Bảng quản trị"
+                subtitle="Tổng quan hệ thống, người dùng và khóa học."
+                actions={
+                    <Link to="/course/create" className="btn btn-primary">
+                        <BsPlusLg aria-hidden="true" /> Tạo khóa học
+                    </Link>
+                }
+            />
+
+            <section aria-label="Tổng quan" className="space-y-4">
+                {renderOverview()}
+            </section>
+
+            <section aria-labelledby="users-heading" className="space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                    <h2 id="users-heading" className="text-2xl font-bold tracking-tight">
+                        Phân quyền người dùng
+                    </h2>
+                    <div className="input w-full sm:w-72">
+                        <BsSearch className="opacity-60" aria-hidden="true" />
+                        <input
+                            type="search"
+                            value={userSearch}
+                            onChange={(event) => setUserSearch(event.target.value)}
+                            placeholder="Tìm theo tên hoặc email..."
+                            aria-label="Tìm người dùng"
+                            className="grow"
+                        />
                     </div>
                 </div>
-            </div>
-        </HomeLayout>
+                {renderUsers()}
+            </section>
+
+            <section aria-labelledby="courses-heading" className="space-y-4">
+                <h2 id="courses-heading" className="text-2xl font-bold tracking-tight">
+                    Danh sách khóa học
+                </h2>
+                {renderCourses()}
+            </section>
+
+            {confirmDialog}
+        </div>
     );
 }
 

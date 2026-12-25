@@ -1,17 +1,19 @@
 import { useState } from "react";
 import toast from "react-hot-toast";
+import { BsEnvelope, BsPerson, BsSend } from "react-icons/bs";
 
+import { TextAreaField, TextField } from "../Compontents/FormFields";
 import { errorMessage } from "../Helpers/apiRequest";
 import axiosInstance from "../Helpers/axiosinstance";
 import { isEmail } from "../Helpers/regexMatcher";
-import HomeLayout from "../Layouts/HomeLayout";
+import { usePageTitle } from "../Helpers/usePageTitle";
 
 const EMPTY = { name: "", email: "", message: "" };
-const inputClass = "bg-transparent border px-2 py-1 rounded-sm";
 
 function Contact() {
     const [userInput, setUserInput] = useState(EMPTY);
     const [submitting, setSubmitting] = useState(false);
+    usePageTitle("Liên hệ");
 
     function handleInputChange({ target: { name, value } }) {
         setUserInput((current) => ({ ...current, [name]: value }));
@@ -45,57 +47,55 @@ function Contact() {
         }
     }
 
-    const field = (name, label, type, placeholder, maxLength) => (
-        <div className="flex flex-col w-full gap-1">
-            <label htmlFor={name} className="text-xl font-semibold">{label}</label>
-            <input
-                className={inputClass}
-                type={type}
-                name={name}
-                id={name}
-                maxLength={maxLength}
-                placeholder={placeholder}
-                onChange={handleInputChange}
-                value={userInput[name]}
-            />
-        </div>
-    );
-
     return (
-        <HomeLayout>
-            <div className="flex items-center justify-center h-[90vh] md:h-[100vh]">
-                <form
-                    noValidate
-                    onSubmit={onFormSubmit}
-                    className="flex flex-col items-center justify-center gap-2 p-5 rounded-md text-white shadow-[0_0_10px_black] sm:w-[22rem] w-[80vw]"
-                >
-                    <h1 className="text-3xl font-semibold">Liên hệ</h1>
-
-                    {field("name", "Họ tên", "text", "Nhập tên của bạn...", 100)}
-                    {field("email", "Email", "email", "Nhập email của bạn...", 254)}
-
-                    <div className="flex flex-col w-full gap-1">
-                        <label htmlFor="message" className="text-xl font-semibold">Nội dung</label>
-                        <textarea
-                            className={`${inputClass} resize-none h-40`}
-                            name="message"
-                            id="message"
-                            maxLength={2000}
-                            placeholder="Nhập nội dung..."
-                            onChange={handleInputChange}
-                            value={userInput.message}
-                        />
-                    </div>
-                    <button
-                        type="submit"
-                        disabled={submitting}
-                        className="w-full bg-yellow-600 hover:bg-yellow-500 transition-all ease-in-out duration-300 rounded-sm py-2 font-semibold text-lg cursor-pointer disabled:opacity-60"
-                    >
-                        Gửi
-                    </button>
-                </form>
+        <section className="mx-auto grid max-w-5xl items-start gap-10 px-4 py-12 lg:grid-cols-[1fr_1.2fr] lg:py-16">
+            <div>
+                <h1 className="text-4xl font-bold tracking-tight">
+                    Liên hệ <span className="text-gradient inline-block">với chúng tôi</span>
+                </h1>
+                <p className="mt-4 text-lg text-base-content/75">
+                    Bạn có câu hỏi về khóa học hoặc tài khoản? Hãy gửi tin nhắn cho quản trị viên. Địa chỉ email bạn
+                    nhập sẽ được dùng để trả lời.
+                </p>
             </div>
-        </HomeLayout>
+
+            <form noValidate onSubmit={onFormSubmit} className="surface space-y-4 p-6 sm:p-8">
+                <TextField
+                    label="Họ tên"
+                    icon={BsPerson}
+                    type="text"
+                    name="name"
+                    autoComplete="name"
+                    maxLength={100}
+                    placeholder="Nhập tên của bạn..."
+                    value={userInput.name}
+                    onChange={handleInputChange}
+                />
+                <TextField
+                    label="Email"
+                    icon={BsEnvelope}
+                    type="email"
+                    name="email"
+                    autoComplete="email"
+                    maxLength={254}
+                    placeholder="Nhập email của bạn..."
+                    value={userInput.email}
+                    onChange={handleInputChange}
+                />
+                <TextAreaField
+                    label="Nội dung"
+                    name="message"
+                    maxLength={2000}
+                    placeholder="Nhập nội dung..."
+                    value={userInput.message}
+                    onChange={handleInputChange}
+                    className="h-40"
+                />
+                <button type="submit" disabled={submitting} className="btn btn-primary btn-block">
+                    <BsSend aria-hidden="true" /> Gửi
+                </button>
+            </form>
+        </section>
     );
 }
 

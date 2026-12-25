@@ -1,100 +1,34 @@
-import { useState } from "react";
-import { AiFillCloseCircle } from "react-icons/ai";
-import { FiMenu } from "react-icons/fi";
-import { useDispatch, useSelector } from "react-redux";
-import { Link, useNavigate } from "react-router-dom";
+import { Suspense } from "react";
+import { Outlet, useLocation } from "react-router";
 
-import { logout } from "../Redux/Slices/AuthSlice.js";
+import ErrorBoundary from "../Compontents/ErrorBoundary";
+import Footer from "../Compontents/Footer";
+import Navbar from "../Compontents/Navbar";
+import PageLoader from "../Compontents/PageLoader";
 
-function HomeLayout({ children }) {
-    const dispatch = useDispatch();
-    const navigate = useNavigate();
-    const { isLoggedIn, role } = useSelector((state) => state.auth);
-    const [open, setOpen] = useState(false);
-
-    const close = () => setOpen(false);
-
-    async function handleLogout() {
-        const response = await dispatch(logout());
-        if (response?.payload?.success) navigate("/");
-    }
-
-    const buttonClass = "block text-center text-[1rem] px-3 py-2 font-semibold rounded-md w-full";
+/** The frame around every page. It stays put while the pages inside it change. */
+function HomeLayout() {
+    const { pathname } = useLocation();
 
     return (
-        <div className="min-h-[90vh]">
-            <div className="drawer absolute left-0 z-50 w-fit">
-                <input
-                    id="my-drawer"
-                    type="checkbox"
-                    className="drawer-toggle"
-                    checked={open}
-                    onChange={(event) => setOpen(event.target.checked)}
-                />
-                <div className="drawer-content">
-                    <label htmlFor="my-drawer" className="cursor-pointer relative" aria-label="Mở menu">
-                        <FiMenu size="32px" className="font-bold text-white m-4" />
-                    </label>
-                </div>
-                <div className="drawer-side">
-                    <label htmlFor="my-drawer" className="drawer-overlay" aria-label="Đóng menu"></label>
-                    <ul className="menu p-4 w-64 sm:w-80 h-full bg-base-200 text-base-content relative flex-nowrap">
-                        <li className="w-fit absolute right-2 z-50">
-                            <button onClick={close} aria-label="Đóng menu">
-                                <AiFillCloseCircle size={24} />
-                            </button>
-                        </li>
-                        <li>
-                            <Link to="/" onClick={close}>Trang chủ</Link>
-                        </li>
-                        {isLoggedIn && role === "ADMIN" && (
-                            <>
-                                <li>
-                                    <Link to="/admin/deshboard" onClick={close}>Bảng quản trị</Link>
-                                </li>
-                                <li>
-                                    <Link to="/course/create" onClick={close}>Tạo khóa học mới</Link>
-                                </li>
-                            </>
-                        )}
-                        <li>
-                            <Link to="/courses" onClick={close}>Tất cả khóa học</Link>
-                        </li>
-                        <li>
-                            <Link to="/contact" onClick={close}>Liên hệ</Link>
-                        </li>
-                        <li>
-                            <Link to="/about" onClick={close}>Giới thiệu</Link>
-                        </li>
-
-                        <li className="mt-auto">
-                            <div className="w-full flex flex-col gap-2 hover:bg-transparent">
-                                {isLoggedIn ? (
-                                    <>
-                                        <Link to="/user/profile" onClick={close} className={`${buttonClass} bg-blue-500`}>
-                                            Hồ sơ
-                                        </Link>
-                                        <button onClick={handleLogout} className={`${buttonClass} bg-pink-600`}>
-                                            Đăng xuất
-                                        </button>
-                                    </>
-                                ) : (
-                                    <>
-                                        <Link to="/login" onClick={close} className={`${buttonClass} bg-blue-500`}>
-                                            Đăng nhập
-                                        </Link>
-                                        <Link to="/signup" onClick={close} className={`${buttonClass} bg-pink-600`}>
-                                            Đăng ký
-                                        </Link>
-                                    </>
-                                )}
-                            </div>
-                        </li>
-                    </ul>
-                </div>
-            </div>
-
-            {children}
+        <div className="app-background flex min-h-dvh flex-col">
+            <a
+                href="#main"
+                className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-field focus:bg-primary focus:px-4 focus:py-2 focus:text-primary-content"
+            >
+                Bỏ qua đến nội dung
+            </a>
+            <Navbar />
+            <main id="main" tabIndex={-1} className="flex-1 outline-hidden">
+                <ErrorBoundary resetKey={pathname}>
+                    <Suspense fallback={<PageLoader />}>
+                        <div key={pathname} className="animate-fade-in">
+                            <Outlet />
+                        </div>
+                    </Suspense>
+                </ErrorBoundary>
+            </main>
+            <Footer />
         </div>
     );
 }

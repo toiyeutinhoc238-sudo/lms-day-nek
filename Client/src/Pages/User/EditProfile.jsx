@@ -1,30 +1,32 @@
 import { useState } from "react";
 import toast from "react-hot-toast";
-import { AiOutlineArrowLeft } from "react-icons/ai";
-import { BsPersonCircle } from "react-icons/bs";
+import { BsCamera, BsPerson } from "react-icons/bs";
 import { useDispatch, useSelector } from "react-redux";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router";
 
-import { optimizedImage } from "../../Helpers/cloudinary";
+import AuthCard from "../../Compontents/AuthCard";
+import Avatar from "../../Compontents/Avatar";
+import { TextField } from "../../Compontents/FormFields";
 import { useObjectUrl } from "../../Helpers/useObjectUrl";
-import HomeLayout from "../../Layouts/HomeLayout";
+import { usePageTitle } from "../../Helpers/usePageTitle";
 import { getUserData, updateProfile } from "../../Redux/Slices/AuthSlice";
 
 function EditProfile() {
     const dispatch = useDispatch();
     const navigate = useNavigate();
     const user = useSelector((state) => state.auth.data);
+    usePageTitle("Sửa hồ sơ");
 
     const [fullName, setFullName] = useState(user?.fullName ?? "");
     const [avatar, setAvatar] = useState(null);
     const [saving, setSaving] = useState(false);
-    const preview = useObjectUrl(avatar) || optimizedImage(user?.avatar?.secure_url, 320);
+    const preview = useObjectUrl(avatar) || user?.avatar?.secure_url;
 
     async function onFormSubmit(event) {
         event.preventDefault();
 
-        if (fullName.trim().length < 5) {
-            toast.error("Họ tên cần ít nhất 5 ký tự");
+        if (fullName.trim().length < 2) {
+            toast.error("Họ tên cần ít nhất 2 ký tự");
             return;
         }
         if (!avatar && fullName.trim().toLowerCase() === user?.fullName) {
@@ -47,60 +49,54 @@ function EditProfile() {
     }
 
     return (
-        <HomeLayout>
-            <div className="flex items-center justify-center min-h-[100vh] py-10">
-                <form
-                    noValidate
-                    onSubmit={onFormSubmit}
-                    className="flex flex-col items-center justify-center gap-5 rounded-lg p-4 text-white w-80 min-h-[26rem] shadow-[0_0_10px_black]"
-                >
-                    <h1 className="text-center text-2xl font-semibold">Sửa hồ sơ</h1>
-
-                    <label className="cursor-pointer" htmlFor="image_uploads">
-                        {preview ? (
-                            <img className="w-28 h-28 object-cover rounded-full m-auto" src={preview} alt="Xem trước ảnh đại diện" />
-                        ) : (
-                            <BsPersonCircle className="w-28 h-28 rounded-full m-auto" />
-                        )}
-                        <span className="block text-sm text-accent mt-1">Đổi ảnh</span>
-                    </label>
+        <AuthCard
+            title="Sửa hồ sơ"
+            footer={
+                <Link to="/user/profile" className="link link-primary font-medium">
+                    Về trang hồ sơ
+                </Link>
+            }
+        >
+            <form noValidate onSubmit={onFormSubmit} className="space-y-4">
+                <div className="text-center">
                     <input
                         onChange={(event) => setAvatar(event.target.files[0] ?? null)}
-                        className="sr-only"
+                        className="peer sr-only"
                         type="file"
                         id="image_uploads"
                         accept=".jpg,.jpeg,.png,.webp"
                     />
-
-                    <div className="w-full flex flex-col gap-1">
-                        <label htmlFor="fullName" className="font-semibold">
-                            Họ và tên
-                        </label>
-                        <input
-                            type="text"
-                            required
-                            id="fullName"
-                            maxLength={50}
-                            placeholder="Nhập họ và tên..."
-                            className="bg-transparent px-2 py-1 border"
-                            onChange={(event) => setFullName(event.target.value)}
-                            value={fullName}
-                        />
-                    </div>
-                    <button
-                        type="submit"
-                        disabled={saving}
-                        className="w-full mt-2 bg-yellow-600 hover:bg-yellow-500 py-2 font-semibold text-lg cursor-pointer transition-all ease-in-out duration-300 rounded-sm disabled:opacity-60"
+                    <label
+                        htmlFor="image_uploads"
+                        className="inline-flex cursor-pointer flex-col items-center gap-2 rounded-box p-1 peer-focus-visible:outline-2 peer-focus-visible:outline-primary"
                     >
-                        Cập nhật hồ sơ
-                    </button>
-                    <Link to="/user/profile" className="link text-accent flex items-center justify-center w-full gap-3">
-                        <AiOutlineArrowLeft />
-                        Về trang hồ sơ
-                    </Link>
-                </form>
-            </div>
-        </HomeLayout>
+                        <span className="relative">
+                            <Avatar src={preview} size={320} className="size-28 border-4 border-base-300" />
+                            <span className="absolute -right-1 -bottom-1 grid size-9 place-items-center rounded-full bg-primary text-primary-content">
+                                <BsCamera aria-hidden="true" />
+                            </span>
+                        </span>
+                        <span className="text-sm font-medium text-primary">Đổi ảnh</span>
+                    </label>
+                </div>
+
+                <TextField
+                    label="Họ và tên"
+                    icon={BsPerson}
+                    type="text"
+                    name="fullName"
+                    required
+                    maxLength={50}
+                    placeholder="Nhập họ và tên..."
+                    value={fullName}
+                    onChange={(event) => setFullName(event.target.value)}
+                />
+                <button type="submit" disabled={saving} className="btn btn-primary btn-block">
+                    {saving && <span className="loading loading-spinner loading-sm" />}
+                    Cập nhật hồ sơ
+                </button>
+            </form>
+        </AuthCard>
     );
 }
 

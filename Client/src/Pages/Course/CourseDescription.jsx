@@ -1,62 +1,79 @@
+import { BsArrowLeft, BsPerson, BsPlayCircle } from "react-icons/bs";
 import { useSelector } from "react-redux";
-import { Navigate, useLocation, useNavigate } from "react-router-dom";
+import { Link, Navigate, useLocation, useNavigate } from "react-router";
 
-import { optimizedImage } from "../../Helpers/cloudinary";
-import HomeLayout from "../../Layouts/HomeLayout";
-
-const actionClass =
-    "bg-yellow-600 text-xl rounded-md font-bold px-5 py-3 w-full hover:bg-yellow-500 transition-all ease-in-out duration-300";
+import CourseImage from "../../Compontents/CourseImage";
+import { usePageTitle } from "../../Helpers/usePageTitle";
 
 function CourseDescripition() {
     const location = useLocation();
     const { state } = location;
     const navigate = useNavigate();
     const { isLoggedIn } = useSelector((state) => state.auth);
+    usePageTitle(state?.title);
 
     if (!state?._id) return <Navigate to="/courses" replace />;
 
     return (
-        <HomeLayout>
-            <div className="min-h-[90vh] pt-12 px-4 md:px-20 flex flex-col items-center justify-center text-white">
-                <div className="flex flex-col items-center justify-center md:shadow-[0_0_10px_black] w-full md:w-[50rem]">
-                    <h1 className="mt-5 text-3xl font-bold text-yellow-500 mb-2 text-center">{state.title}</h1>
+        <section className="mx-auto max-w-6xl px-4 py-8 sm:py-10">
+            <Link to="/courses" className="btn btn-ghost btn-sm mb-6">
+                <BsArrowLeft aria-hidden="true" /> Tất cả khóa học
+            </Link>
 
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-5 md:gap-10 py-10 w-full md:w-[80%]">
-                        <div className="space-y-3">
-                            <img
-                                className="w-full h-64 object-cover"
-                                alt={`Ảnh bìa ${state.title}`}
-                                src={optimizedImage(state.thumbnail?.secure_url, 800)}
-                            />
-                            <div className="flex flex-col items-center justify-center text-xl font-semibold">
-                                <p>Số bài giảng: {state.numberOfLectures}</p>
-                                <p>Giảng viên: {state.createdBy}</p>
-                            </div>
-                        </div>
+            <div className="grid items-start gap-8 lg:grid-cols-[1.6fr_1fr]">
+                <div className="space-y-6">
+                    <div>
+                        {state.category && <span className="badge badge-soft badge-primary">{state.category}</span>}
+                        <h1 className="mt-3 text-3xl leading-tight font-bold tracking-tight break-words sm:text-4xl">
+                            {state.title}
+                        </h1>
+                        <ul className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-base-content/75">
+                            <li className="flex items-center gap-2">
+                                <BsPerson aria-hidden="true" /> Giảng viên: {state.createdBy}
+                            </li>
+                            <li className="flex items-center gap-2">
+                                <BsPlayCircle aria-hidden="true" /> {state.numberOfLectures} bài giảng
+                            </li>
+                        </ul>
+                    </div>
 
-                        <div className="space-y-3 text-xl">
-                            <p className="text-yellow-500">Mô tả khóa học:</p>
-                            <p className="lg:h-60">{state.description}</p>
-                            {isLoggedIn ? (
-                                <button
-                                    onClick={() => navigate("/course/displaylecture", { state: { ...state } })}
-                                    className={actionClass}
-                                >
-                                    Xem bài giảng
-                                </button>
-                            ) : (
-                                <button
-                                    onClick={() => navigate("/login", { state: { from: location } })}
-                                    className={actionClass}
-                                >
-                                    Đăng nhập để xem bài giảng
-                                </button>
-                            )}
-                        </div>
+                    <div className="surface p-6">
+                        <h2 className="text-lg font-semibold">Giới thiệu khóa học</h2>
+                        <p className="mt-3 whitespace-pre-line break-words text-base-content/80">{state.description}</p>
                     </div>
                 </div>
+
+                <aside className="surface order-first overflow-hidden lg:sticky lg:top-24 lg:order-none">
+                    <CourseImage
+                        src={state.thumbnail?.secure_url}
+                        width={800}
+                        alt={`Ảnh bìa ${state.title}`}
+                        className="aspect-video w-full"
+                        eager
+                    />
+                    <div className="space-y-3 p-5">
+                        {isLoggedIn ? (
+                            <button
+                                type="button"
+                                className="btn btn-primary btn-block"
+                                onClick={() => navigate("/course/displaylecture", { state: { ...state } })}
+                            >
+                                Xem bài giảng
+                            </button>
+                        ) : (
+                            <button
+                                type="button"
+                                className="btn btn-primary btn-block"
+                                onClick={() => navigate("/login", { state: { from: location } })}
+                            >
+                                Đăng nhập để xem bài giảng
+                            </button>
+                        )}
+                        <p className="text-center text-sm text-base-content/70">Miễn phí cho mọi tài khoản.</p>
+                    </div>
+                </aside>
             </div>
-        </HomeLayout>
+        </section>
     );
 }
 

@@ -7,12 +7,18 @@ Hệ thống quản lý học tập miễn phí, xây dựng bằng MERN, có đ
 - Đăng ký, đăng nhập bằng email và mật khẩu hoặc **đăng nhập Google** (Google Identity Services / OAuth 2.0)
 - Phân quyền **USER** (học viên) và **ADMIN** (quản trị viên), có **bảng quản trị** để cấp hoặc bỏ quyền quản trị và quản lý khóa học, bài giảng
 - Tự cấp quyền quản trị cho các email khai trong biến `ADMIN_EMAILS`
-- Danh mục khóa học có tìm kiếm và lọc theo danh mục; mọi người dùng đã đăng nhập đều học miễn phí
+- Danh mục khóa học có tìm kiếm (gõ không dấu cũng được), lọc theo danh mục và sắp xếp; mọi người dùng đã đăng nhập đều học miễn phí
+- Giao diện **sáng và tối**: theo cài đặt của thiết bị, đổi được bằng nút trên thanh điều hướng và được ghi nhớ
+- Dùng được từ điện thoại màn hình hẹp đến máy tính; mọi số liệu trên màn hình đều đếm từ dữ liệu thật
 - Một Web Service duy nhất trên Render: Express phục vụ cả `/api/v1` và giao diện React đã build trên cùng một địa chỉ
 
-**Công nghệ:** Node.js, Express 5, MongoDB (Mongoose 9), Google Auth Library, React 19, `@react-oauth/google`, Redux Toolkit, React Router, Vite, Tailwind CSS, DaisyUI.
+**Công nghệ:** Node.js, Express 5, MongoDB (Mongoose 9), Google Auth Library, React 19, `@react-oauth/google`, Redux Toolkit, React Router 8, Vite 8, Tailwind CSS 4, DaisyUI 5.
+
+**Trình duyệt hỗ trợ:** Chrome và Edge 111 trở lên, Firefox 128 trở lên, Safari 16.4 trở lên.
 
 ## Chạy thử nhanh
+
+Cần Node.js 22.22 trở lên (khuyên dùng bản 24, ghi trong `.node-version`).
 
 API:
 
@@ -49,11 +55,11 @@ npm run dev            # http://localhost:5173
 
 File `render.yaml` kèm theo triển khai cả giao diện và server trong một Web Service:
 
-- **Lệnh build:** `npm --prefix Client install --include=dev && npm --prefix Client run build && npm --prefix Server install --omit=dev`
+- **Lệnh build:** `npm --prefix Client ci --include=dev && npm --prefix Client run build && npm --prefix Server ci --omit=dev`
 - **Lệnh chạy:** `npm --prefix Server start`
 - **Đường dẫn kiểm tra hoạt động:** `/ping`
 
 ## Kiểm thử
 
-- `npm --prefix Server test`: test API, đăng nhập và phân quyền trên MongoDB tạm trong bộ nhớ.
+- `npm --prefix Server test`: test API, đăng nhập và phân quyền trên MongoDB tạm trong bộ nhớ. Trong lúc test, Cloudinary, email và Google được thay bằng bản giả lập, nên không có gì gửi ra ngoài.
 - `npm --prefix Client run lint` và `npm --prefix Client run build`

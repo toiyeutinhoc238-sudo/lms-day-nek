@@ -1,15 +1,15 @@
 import js from "@eslint/js";
-import react from "eslint-plugin-react";
+import { defineConfig, globalIgnores } from "eslint/config";
 import reactHooks from "eslint-plugin-react-hooks";
-import reactRefresh from "eslint-plugin-react-refresh";
+import { reactRefresh } from "eslint-plugin-react-refresh";
 import simpleImportSort from "eslint-plugin-simple-import-sort";
 import globals from "globals";
 
-export default [
-    { ignores: ["dist"] },
+export default defineConfig([
+    globalIgnores(["dist"]),
     js.configs.recommended,
-    react.configs.flat.recommended,
-    react.configs.flat["jsx-runtime"],
+    reactHooks.configs.flat.recommended,
+    reactRefresh.configs.vite(),
     {
         files: ["**/*.{js,jsx}"],
         languageOptions: {
@@ -18,22 +18,10 @@ export default [
             globals: globals.browser,
             parserOptions: { ecmaFeatures: { jsx: true } },
         },
-        settings: { react: { version: "19.0" } },
-        plugins: {
-            "react-hooks": reactHooks,
-            "react-refresh": reactRefresh,
-            "simple-import-sort": simpleImportSort,
-        },
-        rules: {
-            "react-hooks/rules-of-hooks": "error",
-            "react-hooks/exhaustive-deps": "warn",
-            "simple-import-sort/imports": "error",
-            "react/prop-types": "off",
-            "react-refresh/only-export-components": ["warn", { allowConstantExport: true }],
-        },
+        plugins: { "simple-import-sort": simpleImportSort },
+        rules: { "simple-import-sort/imports": "error" },
     },
-    {
-        files: ["*.config.js"],
-        languageOptions: { globals: globals.node },
-    },
-];
+    { files: ["*.config.js"], languageOptions: { globals: globals.node } },
+    // Loaded by a plain <script> tag.
+    { files: ["public/**/*.js"], languageOptions: { sourceType: "script" } },
+]);

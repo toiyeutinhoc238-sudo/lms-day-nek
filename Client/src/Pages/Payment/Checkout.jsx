@@ -2,10 +2,9 @@ import { useCallback, useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import { BiRupee } from "react-icons/bi";
 import { useDispatch, useSelector } from "react-redux";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router";
 
 import { loadRazorpay } from "../../Helpers/loadRazorpay";
-import HomeLayout from "../../Layouts/HomeLayout";
 import { getRazorPayId, purchaseCourseBundle, verifyUserPayment } from "../../Redux/Slices/RazorpaySlice.js";
 
 function Checkout() {
@@ -13,26 +12,24 @@ function Checkout() {
     const navigate = useNavigate();
     const { key: razorpayKey, subscription_id } = useSelector((state) => state.razorpay);
     const { role, data } = useSelector((state) => state.auth);
-    const [preparing, setPreparing] = useState(false);
-
     const alreadyHasAccess = role === "ADMIN" || data?.subscription?.status === "active";
+    const [preparing, setPreparing] = useState(!alreadyHasAccess);
 
-    const prepare = useCallback(async () => {
-        setPreparing(true);
+    const prepare = useCallback(() => {
         loadRazorpay(); // warm up, so the payment window opens without delay
-        await Promise.all([dispatch(getRazorPayId()), dispatch(purchaseCourseBundle())]);
-        setPreparing(false);
+        return Promise.all([dispatch(getRazorPayId()), dispatch(purchaseCourseBundle())]);
     }, [dispatch]);
 
     useEffect(() => {
-        if (!alreadyHasAccess) prepare();
+        if (!alreadyHasAccess) prepare().then(() => setPreparing(false));
     }, [alreadyHasAccess, prepare]);
 
     async function handleSubscription(event) {
         event.preventDefault();
 
         if (!razorpayKey || !subscription_id) {
-            prepare(); // the earlier attempt failed; its error message has been shown
+            setPreparing(true);
+            prepare().then(() => setPreparing(false)); // the earlier attempt failed; its error message has been shown
             return;
         }
         if (!(await loadRazorpay())) {
@@ -43,7 +40,7 @@ function Checkout() {
         const paymentObject = new window.Razorpay({
             key: razorpayKey,
             subscription_id,
-            name: "Coursify Pvt. Ltd.",
+            name: "Học Trực Tuyến",
             description: "Subscription",
             theme: { color: "#F37258" },
             handler: async (response) => {
@@ -56,19 +53,19 @@ function Checkout() {
 
     if (alreadyHasAccess) {
         return (
-            <HomeLayout>
+            <>
                 <div className="min-h-[90vh] flex flex-col items-center justify-center gap-4 text-white px-4 text-center">
                     <h1 className="text-2xl font-semibold">You already have access to every course.</h1>
                     <Link to="/courses" className="btn btn-primary">
                         Browse courses
                     </Link>
                 </div>
-            </HomeLayout>
+            </>
         );
     }
 
     return (
-        <HomeLayout>
+        <>
             <form onSubmit={handleSubscription} className="min-h-[90vh] flex items-center justify-center text-white">
                 <div className="w-80 h-[26rem] flex flex-col justify-center shadow-[0_0_10px_black] rounded-lg relative">
                     <h1 className="bg-yellow-500 absolute top-0 w-full text-center py-4 text-2xl font-bold rounded-tl-lg rounded-tr-lg">
@@ -101,7 +98,7 @@ function Checkout() {
                     </div>
                 </div>
             </form>
-        </HomeLayout>
+        </>
     );
 }
 

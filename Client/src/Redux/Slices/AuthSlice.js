@@ -24,14 +24,22 @@ function startSession(state, user) {
     state.isLoggedIn = true;
     state.role = user.role;
     state.data = user;
-    localStorage.setItem("isLoggedIn", "true");
-    localStorage.setItem("role", user.role);
-    localStorage.setItem("data", JSON.stringify(user));
+    try {
+        localStorage.setItem("isLoggedIn", "true");
+        localStorage.setItem("role", user.role);
+        localStorage.setItem("data", JSON.stringify(user));
+    } catch {
+        // storage is full or blocked: the session cookie still signs the visitor in
+    }
 }
 
 function endSession(state) {
     Object.assign(state, SIGNED_OUT);
-    STORAGE_KEYS.forEach((key) => localStorage.removeItem(key));
+    try {
+        STORAGE_KEYS.forEach((key) => localStorage.removeItem(key));
+    } catch {
+        // storage is blocked, so nothing was stored either
+    }
 }
 
 export const createAccount = createAsyncThunk("auth/signup", (data, thunkApi) =>

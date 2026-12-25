@@ -1,10 +1,13 @@
 import { useEffect, useState } from "react";
-import { MdAutoDelete } from "react-icons/md";
+import { BsArrowLeft, BsArrowRight, BsCameraVideoOff, BsPlusLg, BsTrash } from "react-icons/bs";
 import { useDispatch, useSelector } from "react-redux";
-import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
+import { Link, Navigate, useLocation, useNavigate } from "react-router";
 
+import PageHeader from "../../Compontents/PageHeader";
 import PageLoader from "../../Compontents/PageLoader";
-import HomeLayout from "../../Layouts/HomeLayout";
+import { EmptyState } from "../../Compontents/States";
+import { useConfirm } from "../../Helpers/useConfirm";
+import { usePageTitle } from "../../Helpers/usePageTitle";
 import { deleteCourseLecture, getCourseLectures } from "../../Redux/Slices/LectureSlice";
 
 function Displaylectures() {
@@ -14,6 +17,8 @@ function Displaylectures() {
     const lectureState = useSelector((store) => store.lecture);
     const role = useSelector((store) => store.auth.role);
     const [currentVideo, setCurrentVideo] = useState(0);
+    const [confirm, confirmDialog] = useConfirm();
+    usePageTitle(state?.title);
 
     const courseId = state?._id;
 
@@ -31,10 +36,14 @@ function Displaylectures() {
     const index = Math.min(currentVideo, Math.max(lectures.length - 1, 0));
     const current = lectures[index];
 
-    async function onLectureDelete(lectureId) {
-        if (window.confirm("Bạn có chắc muốn xóa bài giảng này?")) {
-            await dispatch(deleteCourseLecture({ courseId, lectureId }));
-        }
+    async function onLectureDelete(lecture) {
+        const agreed = await confirm({
+            title: "Xóa bài giảng?",
+            message: `"${lecture.title}" và video của bài này sẽ bị xóa vĩnh viễn.`,
+            confirmLabel: "Xóa bài giảng",
+            danger: true,
+        });
+        if (agreed) await dispatch(deleteCourseLecture({ courseId, lectureId: lecture._id }));
     }
 
     const addLecture = () => navigate("/course/addlecture", { state: { ...state } });
@@ -44,98 +53,125 @@ function Displaylectures() {
 
         if (status === "failed") {
             return (
-                <div className="text-center space-y-4">
-                    <p>{lectureState.error}</p>
+                <EmptyState icon={BsCameraVideoOff} title="Không tải được bài giảng" message={lectureState.error}>
                     <Link to="/courses" className="btn btn-primary">
                         Về danh sách khóa học
                     </Link>
-                </div>
+                </EmptyState>
             );
         }
 
         if (!lectures.length) {
             return (
-                <div className="text-center space-y-4">
-                    <p>Khóa học này chưa có bài giảng.</p>
+                <EmptyState icon={BsCameraVideoOff} title="Khóa học này chưa có bài giảng">
                     {isAdmin && (
-                        <button onClick={addLecture} className="btn btn-primary">
+                        <button type="button" onClick={addLecture} className="btn btn-primary">
                             Thêm bài giảng mới
                         </button>
                     )}
-                </div>
+                </EmptyState>
             );
         }
 
         return (
-            <div className="flex flex-col md:flex-row justify-center gap-10 w-full">
-                <div className="space-y-5 md:w-[28rem] md:h-[35rem] p-2 rounded-lg shadow-[0_0_10px_black] overflow-y-auto">
+            <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
+                <div className="surface overflow-hidden">
                     <video
                         key={current.lecture?.secure_url}
                         src={current.lecture?.secure_url}
-                        className="w-full max-h-96 rounded-tl-lg rounded-tr-lg bg-black"
+                        className="aspect-video w-full bg-black"
                         preload="metadata"
                         controls
                         playsInline
                         disablePictureInPicture
                         controlsList="nodownload"
                     />
-                    <div>
-                        <h2>
-                            <span className="text-yellow-500">Tiêu đề: </span>
-                            {current.title}
-                        </h2>
-                        <p>
-                            <span className="text-yellow-500">Mô tả: </span>
-                            {current.description}
+                    <div className="space-y-3 p-5">
+                        <p className="text-sm font-medium text-primary">
+                            Bài {index + 1} / {lectures.length}
                         </p>
+                        <h2 className="text-xl font-semibold break-words">{current.title}</h2>
+                        <p className="whitespace-pre-line break-words text-base-content/75">{current.description}</p>
+                        <div className="flex justify-between gap-2 pt-2">
+                            <button
+                                type="button"
+                                className="btn btn-sm border-base-300 bg-base-100"
+                                disabled={index === 0}
+                                onClick={() => setCurrentVideo(index - 1)}
+                            >
+                                <BsArrowLeft aria-hidden="true" /> Bài trước
+                            </button>
+                            <button
+                                type="button"
+                                className="btn btn-primary btn-sm"
+                                disabled={index === lectures.length - 1}
+                                onClick={() => setCurrentVideo(index + 1)}
+                            >
+                                Bài tiếp <BsArrowRight aria-hidden="true" />
+                            </button>
+                        </div>
                     </div>
                 </div>
 
-                <div className="md:w-[28rem] md:h-[35rem] p-2 rounded-lg shadow-[0_0_10px_black] space-y-4 overflow-y-auto">
-                    <div className="font-semibold text-xl text-yellow-500 flex items-center justify-between">
-                        <p>Danh sách bài giảng</p>
-                        {isAdmin && (
-                            <button onClick={addLecture} className="btn btn-primary btn-sm">
-                                Thêm bài giảng mới
-                            </button>
-                        )}
-                    </div>
-                    <ul className="space-y-2">
+                <aside className="surface p-3 lg:sticky lg:top-24 lg:max-h-[calc(100dvh-7rem)] lg:overflow-y-auto">
+                    <h2 className="px-2 py-2 font-semibold">Danh sách bài giảng</h2>
+                    <ol className="space-y-1">
                         {lectures.map((lecture, position) => (
-                            <li className="flex justify-between items-center gap-2" key={lecture._id}>
+                            <li key={lecture._id} className="flex items-center gap-1">
                                 <button
-                                    className={`text-left flex-1 px-2 py-1 rounded ${
-                                        position === index ? "bg-base-300 text-yellow-500" : "hover:bg-base-200"
-                                    }`}
-                                    aria-current={position === index}
+                                    type="button"
+                                    aria-current={position === index ? "true" : undefined}
                                     onClick={() => setCurrentVideo(position)}
+                                    className={`flex min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-field px-3 py-2 text-left text-sm ${
+                                        position === index
+                                            ? "bg-primary/12 font-semibold text-primary"
+                                            : "hover:bg-base-content/5"
+                                    }`}
                                 >
-                                    Bài {position + 1}: {lecture.title}
+                                    <span className="grid size-7 shrink-0 place-items-center rounded-full bg-base-content/10 text-xs font-bold">
+                                        {position + 1}
+                                    </span>
+                                    <span className="min-w-0 break-words">{lecture.title}</span>
                                 </button>
                                 {isAdmin && (
                                     <button
-                                        onClick={() => onLectureDelete(lecture._id)}
+                                        type="button"
+                                        onClick={() => onLectureDelete(lecture)}
                                         aria-label={`Xóa ${lecture.title}`}
-                                        className="text-2xl hover:text-red-500"
+                                        title="Xóa"
+                                        className="btn btn-ghost btn-circle btn-sm text-error"
                                     >
-                                        <MdAutoDelete />
+                                        <BsTrash />
                                     </button>
                                 )}
                             </li>
                         ))}
-                    </ul>
-                </div>
+                    </ol>
+                </aside>
             </div>
         );
     }
 
     return (
-        <HomeLayout>
-            <div className="flex flex-col gap-10 items-center justify-center min-h-[90vh] py-10 text-white mx-[5%]">
-                <h1 className="text-center text-2xl font-semibold text-yellow-500">Khóa học: {state.title}</h1>
-                {renderContent()}
-            </div>
-        </HomeLayout>
+        <section className="mx-auto max-w-6xl space-y-6 px-4 py-8">
+            <Link to="/courses" className="btn btn-ghost btn-sm">
+                <BsArrowLeft aria-hidden="true" /> Tất cả khóa học
+            </Link>
+            <PageHeader
+                title={state.title}
+                subtitle={state.createdBy && `Giảng viên: ${state.createdBy}`}
+                actions={
+                    isAdmin &&
+                    lectures.length > 0 && (
+                        <button type="button" onClick={addLecture} className="btn btn-primary">
+                            <BsPlusLg aria-hidden="true" /> Thêm bài giảng
+                        </button>
+                    )
+                }
+            />
+            {renderContent()}
+            {confirmDialog}
+        </section>
     );
 }
 

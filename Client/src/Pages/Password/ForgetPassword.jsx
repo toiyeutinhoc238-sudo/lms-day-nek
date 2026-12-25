@@ -1,16 +1,20 @@
 import { useState } from "react";
 import { toast } from "react-hot-toast";
+import { BsEnvelope } from "react-icons/bs";
 import { useDispatch } from "react-redux";
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 
+import AuthCard from "../../Compontents/AuthCard";
+import { TextField } from "../../Compontents/FormFields";
 import { isEmail } from "../../Helpers/regexMatcher";
-import HomeLayout from "../../Layouts/HomeLayout";
+import { usePageTitle } from "../../Helpers/usePageTitle";
 import { forgetPassword } from "../../Redux/Slices/AuthSlice";
 
 function ForgetPassword() {
     const dispatch = useDispatch();
     const [email, setEmail] = useState("");
     const [submitting, setSubmitting] = useState(false);
+    usePageTitle("Quên mật khẩu");
 
     const handleFormSubmit = async (event) => {
         event.preventDefault();
@@ -32,48 +36,36 @@ function ForgetPassword() {
     };
 
     return (
-        <HomeLayout>
-            <div className="flex items-center justify-center h-[100vh]">
-                <form
-                    noValidate
-                    onSubmit={handleFormSubmit}
-                    className="flex flex-col justify-center gap-6 rounded-lg p-4 text-white w-80 h-[26rem] shadow-[0_0_10px_black]"
-                >
-                    <h1 className="text-center text-2xl font-bold">Quên mật khẩu</h1>
-
-                    <p>
-                        Nhập email đã đăng ký, chúng tôi sẽ gửi cho bạn đường dẫn để đặt lại mật khẩu.
-                    </p>
-
-                    <input
-                        required
-                        type="email"
-                        id="email"
-                        autoComplete="email"
-                        aria-label="Email đã đăng ký"
-                        placeholder="Nhập email đã đăng ký"
-                        className="bg-transparent px-2 py-1 border"
-                        value={email}
-                        onChange={(event) => setEmail(event.target.value)}
-                    />
-
-                    <button
-                        className="w-full bg-yellow-600 hover:bg-yellow-500 transition-all ease-in-out duration-300 rounded-sm py-2 font-semibold text-lg cursor-pointer disabled:opacity-60"
-                        type="submit"
-                        disabled={submitting}
-                    >
-                        Gửi đường dẫn đặt lại
-                    </button>
-
-                    <p className="text-center">
-                        Đã có tài khoản?{" "}
-                        <Link to="/login" className="link text-accent">
-                            Đăng nhập
-                        </Link>
-                    </p>
-                </form>
-            </div>
-        </HomeLayout>
+        <AuthCard
+            title="Quên mật khẩu"
+            subtitle="Nhập email đã đăng ký, chúng tôi sẽ gửi cho bạn đường dẫn để đặt lại mật khẩu."
+            footer={
+                <>
+                    Đã nhớ ra?{" "}
+                    <Link to="/login" className="link link-primary font-medium">
+                        Đăng nhập
+                    </Link>
+                </>
+            }
+        >
+            <form noValidate onSubmit={handleFormSubmit} className="space-y-4">
+                <TextField
+                    label="Email đã đăng ký"
+                    icon={BsEnvelope}
+                    type="email"
+                    name="email"
+                    required
+                    autoComplete="email"
+                    placeholder="Nhập email đã đăng ký"
+                    value={email}
+                    onChange={(event) => setEmail(event.target.value)}
+                />
+                <button type="submit" disabled={submitting} className="btn btn-primary btn-block">
+                    {submitting && <span className="loading loading-spinner loading-sm" />}
+                    Gửi đường dẫn đặt lại
+                </button>
+            </form>
+        </AuthCard>
     );
 }
 

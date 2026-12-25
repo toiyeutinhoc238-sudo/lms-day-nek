@@ -15,17 +15,27 @@ class ErrorBoundary extends Component {
         console.error(error);
     }
 
+    componentDidUpdate(previous) {
+        // Moving to another page gives the app another chance.
+        if (this.state.failed && previous.resetKey !== this.props.resetKey) this.setState({ failed: false });
+    }
+
     render() {
         if (!this.state.failed) return this.props.children;
 
         return (
-            <main className="h-screen flex flex-col items-center justify-center gap-4 text-white text-center px-4">
+            <div role="alert" className="flex min-h-[70dvh] flex-col items-center justify-center gap-4 px-4 text-center">
                 <h1 className="text-3xl font-semibold">Đã xảy ra lỗi</h1>
-                <p className="text-gray-300">Tải lại trang thường sẽ khắc phục được.</p>
-                <button className="btn btn-primary" onClick={() => window.location.reload()}>
-                    Tải lại
-                </button>
-            </main>
+                <p className="text-base-content/75">Tải lại trang thường sẽ khắc phục được.</p>
+                <div className="flex flex-wrap justify-center gap-3">
+                    <button type="button" className="btn btn-primary" onClick={() => window.location.reload()}>
+                        Tải lại
+                    </button>
+                    <a href="/" className="btn btn-ghost">
+                        Về trang chủ
+                    </a>
+                </div>
+            </div>
         );
     }
 }

@@ -1,16 +1,16 @@
 import { useState } from "react";
 import toast from "react-hot-toast";
-import { AiOutlineArrowLeft } from "react-icons/ai";
-import { Link } from "react-router-dom";
+import { BsArrowLeft, BsImage } from "react-icons/bs";
+import { Link } from "react-router";
 
 import { optimizedImage } from "../Helpers/cloudinary";
 import { useObjectUrl } from "../Helpers/useObjectUrl";
+import FileDrop from "./FileDrop";
+import { TextAreaField, TextField } from "./FormFields";
 
 // Mirrors the limits in Server/models/course.model.js
 const LIMITS = { title: [8, 60], description: [8, 200] };
 const FIELD_LABELS = { title: "Tiêu đề", description: "Mô tả" };
-
-const inputClass = "bg-transparent px-2 py-1 border";
 
 /** The fields shared by the "create course" and "edit course" pages. */
 function CourseForm({ heading, submitLabel, backTo, initialValues = {}, currentImage, onSubmit }) {
@@ -26,10 +26,6 @@ function CourseForm({ heading, submitLabel, backTo, initialValues = {}, currentI
 
     function handleUserInput({ target: { name, value } }) {
         setValues((current) => ({ ...current, [name]: value }));
-    }
-
-    function handleImageUpload({ target: { files } }) {
-        if (files[0]) setValues((current) => ({ ...current, thumbnail: files[0] }));
     }
 
     async function handleSubmit(event) {
@@ -56,91 +52,70 @@ function CourseForm({ heading, submitLabel, backTo, initialValues = {}, currentI
     }
 
     const field = (name, label, placeholder) => (
-        <div className="flex flex-col gap-1">
-            <label className="text-lg font-semibold" htmlFor={name}>
-                {label}
-            </label>
-            <input
-                required
-                type="text"
-                name={name}
-                id={name}
-                placeholder={placeholder}
-                maxLength={LIMITS[name]?.[1]}
-                className={inputClass}
-                value={values[name]}
-                onChange={handleUserInput}
-            />
-        </div>
+        <TextField
+            label={label}
+            type="text"
+            name={name}
+            required
+            placeholder={placeholder}
+            maxLength={LIMITS[name]?.[1]}
+            value={values[name]}
+            onChange={handleUserInput}
+        />
     );
 
     return (
-        <div className="flex items-center justify-center min-h-[100vh] py-10">
-            <form
-                noValidate
-                onSubmit={handleSubmit}
-                className="flex flex-col justify-center gap-5 rounded-lg p-4 relative text-white w-[80vw] md:w-[700px] shadow-[0_0_10px_black]"
-            >
-                <Link to={backTo} aria-label="Quay lại" className="absolute left-4 top-5 text-xl text-accent">
-                    <AiOutlineArrowLeft />
-                </Link>
+        <section className="mx-auto max-w-4xl px-4 py-8">
+            <Link to={backTo} className="btn btn-ghost btn-sm mb-4">
+                <BsArrowLeft aria-hidden="true" /> Quay lại
+            </Link>
 
-                <h1 className="text-center text-2xl font-bold">{heading}</h1>
+            <form noValidate onSubmit={handleSubmit} className="surface p-6 sm:p-8">
+                <h1 className="text-2xl font-bold tracking-tight">{heading}</h1>
 
-                <div className="grid lg:grid-cols-2 grid-cols-1 gap-x-10 gap-y-2">
+                <div className="mt-6 grid gap-6 lg:grid-cols-2">
                     <div className="space-y-2">
-                        <label htmlFor="image_uploads" className="block cursor-pointer">
+                        <p className="text-sm font-medium">Ảnh bìa</p>
+                        <FileDrop
+                            label="Chọn ảnh bìa khóa học"
+                            accept=".jpg,.jpeg,.png,.webp"
+                            onFile={(thumbnail) => setValues((current) => ({ ...current, thumbnail }))}
+                        >
                             {preview ? (
-                                <img className="w-full h-44 object-cover border" src={preview} alt="Xem trước ảnh bìa khóa học" />
+                                <img className="aspect-video w-full object-cover" src={preview} alt="Xem trước ảnh bìa khóa học" />
                             ) : (
-                                <span className="w-full h-44 flex items-center justify-center border font-bold text-lg">
-                                    Tải ảnh bìa khóa học lên
+                                <span className="flex aspect-video flex-col items-center justify-center gap-2 px-4 text-center">
+                                    <BsImage className="size-8 text-primary" aria-hidden="true" />
+                                    <span className="font-medium">Kéo thả hoặc bấm để chọn ảnh</span>
                                 </span>
                             )}
-                        </label>
-                        <input
-                            className="sr-only"
-                            type="file"
-                            id="image_uploads"
-                            accept=".jpg,.jpeg,.png,.webp"
-                            onChange={handleImageUpload}
-                        />
-                        {field("title", "Tiêu đề khóa học", "Nhập tiêu đề khóa học")}
+                        </FileDrop>
+                        <p className="text-sm text-base-content/70">JPG, PNG hoặc WebP, tối đa 10 MB.</p>
                     </div>
 
-                    <div className="flex flex-col gap-2">
+                    <div className="space-y-4">
+                        {field("title", "Tiêu đề khóa học", "Nhập tiêu đề khóa học")}
                         {field("createdBy", "Giảng viên", "Nhập tên giảng viên")}
                         {field("category", "Danh mục", "Nhập danh mục khóa học")}
-                        <div className="flex flex-col gap-1">
-                            <label className="text-lg font-semibold" htmlFor="description">
-                                Mô tả khóa học
-                            </label>
-                            <textarea
-                                required
-                                name="description"
-                                id="description"
-                                placeholder="Nhập mô tả khóa học"
-                                maxLength={LIMITS.description[1]}
-                                className={`${inputClass} h-24 resize-none`}
-                                value={values.description}
-                                onChange={handleUserInput}
-                            />
-                            <span className="text-xs text-gray-400 text-right">
-                                {values.description.length}/{LIMITS.description[1]}
-                            </span>
-                        </div>
+                        <TextAreaField
+                            label="Mô tả khóa học"
+                            name="description"
+                            required
+                            placeholder="Nhập mô tả khóa học"
+                            maxLength={LIMITS.description[1]}
+                            value={values.description}
+                            onChange={handleUserInput}
+                            className="h-28"
+                        />
                     </div>
                 </div>
 
-                <button
-                    type="submit"
-                    disabled={submitting}
-                    className="w-full bg-yellow-600 text-lg hover:bg-yellow-500 transition-all duration-300 ease-in-out py-2 rounded-sm font-semibold disabled:opacity-60 disabled:cursor-wait"
-                >
+                <button type="submit" disabled={submitting} className="btn btn-primary btn-block mt-6">
+                    {submitting && <span className="loading loading-spinner loading-sm" />}
                     {submitting ? "Đang lưu..." : submitLabel}
                 </button>
             </form>
-        </div>
+        </section>
     );
 }
 

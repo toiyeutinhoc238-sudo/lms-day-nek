@@ -3,11 +3,14 @@ import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
 import { apiRequest } from "../../Helpers/apiRequest";
 import axiosInstance from "../../Helpers/axiosinstance";
 
+// The counts mean nothing until `statsStatus` is "succeeded": the screen must not show them as zero.
 const initialState = {
+    statsStatus: "idle", // idle | loading | succeeded | failed
     allUsersCount: 0,
     adminUsersCount: 0,
     googleUsersCount: 0,
     totalCoursesCount: 0,
+    usersStatus: "idle",
     users: [],
 };
 
@@ -33,14 +36,28 @@ const statSlice = createSlice({
     reducers: {},
     extraReducers: (builder) => {
         builder
+            .addCase(getStatsData.pending, (state) => {
+                state.statsStatus = "loading";
+            })
             .addCase(getStatsData.fulfilled, (state, action) => {
+                state.statsStatus = "succeeded";
                 state.allUsersCount = action.payload.allUsersCount ?? 0;
                 state.adminUsersCount = action.payload.adminUsersCount ?? 0;
                 state.googleUsersCount = action.payload.googleUsersCount ?? 0;
                 state.totalCoursesCount = action.payload.totalCoursesCount ?? 0;
             })
+            .addCase(getStatsData.rejected, (state) => {
+                state.statsStatus = "failed";
+            })
+            .addCase(getAllUsers.pending, (state) => {
+                state.usersStatus = "loading";
+            })
             .addCase(getAllUsers.fulfilled, (state, action) => {
+                state.usersStatus = "succeeded";
                 state.users = action.payload.users ?? [];
+            })
+            .addCase(getAllUsers.rejected, (state) => {
+                state.usersStatus = "failed";
             })
             .addCase(updateUserRole.fulfilled, (state, action) => {
                 const updated = action.payload.user;

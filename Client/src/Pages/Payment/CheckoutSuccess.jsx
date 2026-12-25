@@ -1,9 +1,8 @@
 import { useEffect } from "react";
 import { AiFillCheckCircle } from "react-icons/ai";
 import { useDispatch } from "react-redux";
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 
-import HomeLayout from "../../Layouts/HomeLayout";
 import { getUserData } from "../../Redux/Slices/AuthSlice";
 
 function CheckoutSuccess() {
@@ -14,7 +13,7 @@ function CheckoutSuccess() {
     }, [dispatch]);
 
     return (
-        <HomeLayout>
+        <>
             <div className="min-h-[90vh] flex items-center justify-center text-white">
                 <div className="w-80 h-[26rem] flex flex-col justify-center items-center shadow-[0_0_10px_black] rounded-lg relative">
                     <h1 className="bg-green-500 absolute text-center top-0 w-full py-4 text-2xl font-bold rounded-tl-lg rounded-tr-lg">
@@ -37,7 +36,7 @@ function CheckoutSuccess() {
                     </Link>
                 </div>
             </div>
-        </HomeLayout>
+        </>
     );
 }
 

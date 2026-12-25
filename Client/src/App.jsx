@@ -1,11 +1,11 @@
-import { lazy, Suspense } from "react";
-import { Route, Routes } from "react-router-dom";
+import { lazy, useEffect } from "react";
+import { Route, Routes, useLocation } from "react-router";
 
 import RequireAuth from "./Compontents/Auth/RequireAuth.jsx";
-import PageLoader from "./Compontents/PageLoader.jsx";
+import HomeLayout from "./Layouts/HomeLayout.jsx";
 import HomePage from "./Pages/HomePage.jsx";
 
-// Loaded on demand, so visitors do not download the admin dashboard and its charts.
+// Loaded on demand, so visitors do not download pages they never open.
 const AboutUs = lazy(() => import("./Pages/AboutUs.jsx"));
 const Contact = lazy(() => import("./Pages/Contact.jsx"));
 const CourseDescripition = lazy(() => import("./Pages/Course/CourseDescription.jsx"));
@@ -25,39 +25,50 @@ const Signup = lazy(() => import("./Pages/Signup.jsx"));
 const EditProfile = lazy(() => import("./Pages/User/EditProfile.jsx"));
 const Profile = lazy(() => import("./Pages/User/Profile.jsx"));
 
+function ScrollToTop() {
+    const { pathname } = useLocation();
+    useEffect(() => {
+        window.scrollTo(0, 0);
+    }, [pathname]);
+    return null;
+}
+
 function App() {
     return (
-        <Suspense fallback={<PageLoader />}>
+        <>
+            <ScrollToTop />
             <Routes>
-                <Route path="/" element={<HomePage />} />
-                <Route path="/about" element={<AboutUs />} />
-                <Route path="/courses" element={<CourseList />} />
-                <Route path="/contact" element={<Contact />} />
-                <Route path="/denied" element={<Denied />} />
-                <Route path="/course/description" element={<CourseDescripition />} />
+                <Route element={<HomeLayout />}>
+                    <Route path="/" element={<HomePage />} />
+                    <Route path="/about" element={<AboutUs />} />
+                    <Route path="/courses" element={<CourseList />} />
+                    <Route path="/contact" element={<Contact />} />
+                    <Route path="/denied" element={<Denied />} />
+                    <Route path="/course/description" element={<CourseDescripition />} />
 
-                <Route path="/signup" element={<Signup />} />
-                <Route path="/login" element={<Login />} />
-                <Route path="/forget-password" element={<ForgetPassword />} />
-                <Route path="/reset-password/:resetToken" element={<ResetPassword />} />
+                    <Route path="/signup" element={<Signup />} />
+                    <Route path="/login" element={<Login />} />
+                    <Route path="/forget-password" element={<ForgetPassword />} />
+                    <Route path="/reset-password/:resetToken" element={<ResetPassword />} />
 
-                <Route element={<RequireAuth allowedRoles={["ADMIN"]} />}>
-                    <Route path="/course/create" element={<CreateCourse />} />
-                    <Route path="/course/edit" element={<EditCourse />} />
-                    <Route path="/course/addlecture" element={<AddCourseLectures />} />
-                    <Route path="/admin/deshboard" element={<AdminDeshboard />} />
+                    <Route element={<RequireAuth allowedRoles={["ADMIN"]} />}>
+                        <Route path="/course/create" element={<CreateCourse />} />
+                        <Route path="/course/edit" element={<EditCourse />} />
+                        <Route path="/course/addlecture" element={<AddCourseLectures />} />
+                        <Route path="/admin/deshboard" element={<AdminDeshboard />} />
+                    </Route>
+
+                    <Route element={<RequireAuth allowedRoles={["ADMIN", "USER"]} />}>
+                        <Route path="/user/profile" element={<Profile />} />
+                        <Route path="/user/editprofile" element={<EditProfile />} />
+                        <Route path="/change-password" element={<ChangePassword />} />
+                        <Route path="/course/displaylecture" element={<Displaylectures />} />
+                    </Route>
+
+                    <Route path="*" element={<NotFound />} />
                 </Route>
-
-                <Route element={<RequireAuth allowedRoles={["ADMIN", "USER"]} />}>
-                    <Route path="/user/profile" element={<Profile />} />
-                    <Route path="/user/editprofile" element={<EditProfile />} />
-                    <Route path="/change-password" element={<ChangePassword />} />
-                    <Route path="/course/displaylecture" element={<Displaylectures />} />
-                </Route>
-
-                <Route path="*" element={<NotFound />} />
             </Routes>
-        </Suspense>
+        </>
     );
 }
 

@@ -4,6 +4,7 @@ import { toast } from "react-hot-toast";
 import { useDispatch } from "react-redux";
 
 import axiosInstance from "../../Helpers/axiosinstance";
+import { useTheme } from "../../Helpers/theme";
 import { googleLogin } from "../../Redux/Slices/AuthSlice";
 
 let cachedClientId;
@@ -36,6 +37,7 @@ function fetchGoogleClientId() {
 
 function GoogleLoginButton({ onSuccess }) {
     const dispatch = useDispatch();
+    const theme = useTheme();
     const [clientId, setClientId] = useState(cachedClientId || "");
 
     useEffect(() => {
@@ -62,20 +64,17 @@ function GoogleLoginButton({ onSuccess }) {
     }
 
     return (
-        <div className="flex flex-col gap-3">
-            <div className="flex items-center gap-2 text-xs text-gray-400">
-                <span className="h-px flex-1 bg-gray-600" />
-                <span>HOẶC</span>
-                <span className="h-px flex-1 bg-gray-600" />
-            </div>
-            <div className="flex justify-center">
+        <div className="mt-4 flex flex-col gap-4">
+            <div className="divider my-0 text-xs text-base-content/70">HOẶC</div>
+            <div className="google-button flex justify-center">
                 <GoogleOAuthProvider clientId={clientId} locale="vi">
                     <GoogleLogin
                         onSuccess={handleSuccess}
                         onError={() => toast.error("Đăng nhập Google đã bị hủy hoặc không thành công")}
-                        theme="filled_black"
+                        theme={theme === "dark" ? "filled_black" : "outline"}
                         size="large"
-                        width="288"
+                        shape="pill"
+                        width="280"
                     />
                 </GoogleOAuthProvider>
             </div>

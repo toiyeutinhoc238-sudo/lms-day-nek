@@ -1,16 +1,20 @@
 import { useState } from "react";
 import { toast } from "react-hot-toast";
+import { BsEnvelope } from "react-icons/bs";
 import { useDispatch } from "react-redux";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router";
 
 import GoogleLoginButton from "../Compontents/Auth/GoogleLoginButton";
-import HomeLayout from "../Layouts/HomeLayout";
+import AuthCard from "../Compontents/AuthCard";
+import { PasswordField, TextField } from "../Compontents/FormFields";
+import { usePageTitle } from "../Helpers/usePageTitle";
 import { login } from "../Redux/Slices/AuthSlice";
 
 function Login() {
     const dispatch = useDispatch();
     const navigate = useNavigate();
     const location = useLocation();
+    usePageTitle("Đăng nhập");
 
     const [loginData, setloginData] = useState({ email: "", password: "" });
     const [submitting, setSubmitting] = useState(false);
@@ -41,65 +45,52 @@ function Login() {
     }
 
     return (
-        <HomeLayout>
-            <div className="flex items-center justify-center h-[90vh]">
-                <form
-                    noValidate
-                    onSubmit={onLogin}
-                    className="flex flex-col justify-center gap-3 rounded-lg text-white p-4 w-80 shadow-[0_0_10px_black]"
-                >
-                    <h1 className="text-center text-2xl font-bold">Đăng nhập</h1>
-
-                    <div className="flex flex-col gap-1">
-                        <label htmlFor="email" className="font-semibold">Email</label>
-                        <input
-                            type="email"
-                            required
-                            name="email"
-                            id="email"
-                            autoComplete="email"
-                            placeholder="Nhập email của bạn..."
-                            className="bg-transparent px-2 py-1 border"
-                            onChange={handleUserInput}
-                            value={loginData.email}
-                        />
-                    </div>
-
-                    <div className="flex flex-col gap-1">
-                        <label htmlFor="password" className="font-semibold">Mật khẩu</label>
-                        <input
-                            type="password"
-                            required
-                            name="password"
-                            id="password"
-                            autoComplete="current-password"
-                            placeholder="Nhập mật khẩu..."
-                            className="bg-transparent px-2 py-1 border"
-                            onChange={handleUserInput}
-                            value={loginData.password}
-                        />
-                    </div>
-
-                    <button
-                        type="submit"
-                        disabled={submitting}
-                        className="mt-2 bg-yellow-600 hover:bg-yellow-500 py-2 font-semibold text-lg cursor-pointer transition-all ease-in-out duration-300 rounded-sm disabled:opacity-60"
-                    >
-                        Đăng nhập
-                    </button>
-
-                    <GoogleLoginButton onSuccess={redirectAfterLogin} />
-
-                    <Link to="/forget-password" className="text-center link text-accent">
+        <AuthCard
+            title="Đăng nhập"
+            subtitle="Chào mừng bạn quay lại"
+            footer={
+                <>
+                    Chưa có tài khoản?{" "}
+                    <Link to="/signup" className="link link-primary font-medium">
+                        Đăng ký
+                    </Link>
+                </>
+            }
+        >
+            <form noValidate onSubmit={onLogin} className="space-y-4">
+                <TextField
+                    label="Email"
+                    icon={BsEnvelope}
+                    type="email"
+                    name="email"
+                    required
+                    autoComplete="email"
+                    placeholder="Nhập email của bạn..."
+                    value={loginData.email}
+                    onChange={handleUserInput}
+                />
+                <PasswordField
+                    label="Mật khẩu"
+                    name="password"
+                    required
+                    autoComplete="current-password"
+                    placeholder="Nhập mật khẩu..."
+                    value={loginData.password}
+                    onChange={handleUserInput}
+                />
+                <p className="text-right">
+                    <Link to="/forget-password" className="link link-primary text-sm">
                         Quên mật khẩu?
                     </Link>
+                </p>
+                <button type="submit" disabled={submitting} className="btn btn-primary btn-block">
+                    {submitting && <span className="loading loading-spinner loading-sm" />}
+                    Đăng nhập
+                </button>
+            </form>
 
-                    <p className="text-center">
-                        Chưa có tài khoản? <Link to="/signup" className="link text-accent">Đăng ký</Link>
-                    </p>
-                </form>
-            </div>
-        </HomeLayout>
+            <GoogleLoginButton onSuccess={redirectAfterLogin} />
+        </AuthCard>
     );
 }
 

@@ -1,18 +1,22 @@
 import { useState } from "react";
 import toast from "react-hot-toast";
 import { useDispatch } from "react-redux";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router";
 
+import AuthCard from "../../Compontents/AuthCard";
+import { PasswordChecklist, PasswordField } from "../../Compontents/FormFields";
 import { isPassword, PASSWORD_RULE } from "../../Helpers/regexMatcher";
-import HomeLayout from "../../Layouts/HomeLayout";
+import { usePageTitle } from "../../Helpers/usePageTitle";
 import { resetPassword } from "../../Redux/Slices/AuthSlice";
 
 function ResetPassword() {
     const dispatch = useDispatch();
     const navigate = useNavigate();
     const { resetToken } = useParams();
+    usePageTitle("Đặt lại mật khẩu");
 
     const [data, setData] = useState({ password: "", cnfPassword: "" });
+    const [submitting, setSubmitting] = useState(false);
 
     const handleUserInput = ({ target: { name, value } }) => {
         setData((current) => ({ ...current, [name]: value }));
@@ -30,49 +34,40 @@ function ResetPassword() {
             return;
         }
 
+        setSubmitting(true);
         const response = await dispatch(resetPassword({ resetToken, password: data.password }));
+        setSubmitting(false);
         if (response?.payload?.success) navigate("/login");
     };
 
-    const field = (name, label, placeholder) => (
-        <div className="flex flex-col gap-1">
-            <label className="text-lg font-semibold" htmlFor={name}>{label}</label>
-            <input
-                required
-                type="password"
-                name={name}
-                id={name}
-                autoComplete="new-password"
-                placeholder={placeholder}
-                className="bg-transparent px-2 py-1 border"
-                value={data[name]}
-                onChange={handleUserInput}
-            />
-        </div>
-    );
-
     return (
-        <HomeLayout>
-            <div className="flex items-center justify-center h-[100vh]">
-                <form
-                    noValidate
-                    onSubmit={handleFormSubmit}
-                    className="flex flex-col justify-center gap-6 rounded-lg p-4 text-white w-80 h-[26rem] shadow-[0_0_10px_black]"
-                >
-                    <h1 className="text-center text-2xl font-bold">Đặt lại mật khẩu</h1>
-
-                    {field("password", "Mật khẩu mới", "Nhập mật khẩu mới")}
-                    {field("cnfPassword", "Xác nhận mật khẩu mới", "Nhập lại mật khẩu mới")}
-
-                    <button
-                        className="w-full bg-yellow-600 hover:bg-yellow-500 transition-all ease-in-out duration-300 rounded-sm py-2 font-semibold text-lg cursor-pointer"
-                        type="submit"
-                    >
-                        Đặt lại mật khẩu
-                    </button>
-                </form>
-            </div>
-        </HomeLayout>
+        <AuthCard title="Đặt lại mật khẩu" subtitle="Chọn một mật khẩu mới cho tài khoản của bạn.">
+            <form noValidate onSubmit={handleFormSubmit} className="space-y-4">
+                <PasswordField
+                    label="Mật khẩu mới"
+                    name="password"
+                    required
+                    autoComplete="new-password"
+                    placeholder="Nhập mật khẩu mới"
+                    value={data.password}
+                    onChange={handleUserInput}
+                />
+                <PasswordField
+                    label="Xác nhận mật khẩu mới"
+                    name="cnfPassword"
+                    required
+                    autoComplete="new-password"
+                    placeholder="Nhập lại mật khẩu mới"
+                    value={data.cnfPassword}
+                    onChange={handleUserInput}
+                />
+                <PasswordChecklist value={data.password} />
+                <button type="submit" disabled={submitting} className="btn btn-primary btn-block">
+                    {submitting && <span className="loading loading-spinner loading-sm" />}
+                    Đặt lại mật khẩu
+                </button>
+            </form>
+        </AuthCard>
     );
 }
 

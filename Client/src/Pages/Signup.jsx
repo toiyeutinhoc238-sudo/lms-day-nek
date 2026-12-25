@@ -1,18 +1,22 @@
 import { useState } from "react";
 import { toast } from "react-hot-toast";
-import { BsPersonCircle } from "react-icons/bs";
+import { BsCamera, BsEnvelope, BsPerson } from "react-icons/bs";
 import { useDispatch } from "react-redux";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router";
 
 import GoogleLoginButton from "../Compontents/Auth/GoogleLoginButton";
+import AuthCard from "../Compontents/AuthCard";
+import Avatar from "../Compontents/Avatar";
+import { PasswordChecklist, PasswordField, TextField } from "../Compontents/FormFields";
 import { isEmail, isPassword, PASSWORD_RULE } from "../Helpers/regexMatcher";
 import { useObjectUrl } from "../Helpers/useObjectUrl";
-import HomeLayout from "../Layouts/HomeLayout";
+import { usePageTitle } from "../Helpers/usePageTitle";
 import { createAccount } from "../Redux/Slices/AuthSlice";
 
 function Signup() {
     const dispatch = useDispatch();
     const navigate = useNavigate();
+    usePageTitle("Đăng ký");
 
     const [signupData, setSignupData] = useState({ fullName: "", email: "", password: "", avatar: null });
     const [submitting, setSubmitting] = useState(false);
@@ -60,67 +64,84 @@ function Signup() {
         if (response?.payload?.success) navigate("/");
     }
 
-    const field = (name, label, type, placeholder, autoComplete) => (
-        <div className="flex flex-col gap-1">
-            <label htmlFor={name} className="font-semibold">{label}</label>
-            <input
-                type={type}
-                required
-                name={name}
-                id={name}
-                autoComplete={autoComplete}
-                placeholder={placeholder}
-                className="bg-transparent px-2 py-1 border"
-                onChange={handleUserInput}
-                value={signupData[name]}
-            />
-        </div>
-    );
-
     return (
-        <HomeLayout>
-            <div className="flex items-center justify-center min-h-[90vh] py-10">
-                <form
-                    noValidate
-                    onSubmit={createNewAccount}
-                    className="flex flex-col justify-center gap-3 rounded-lg text-white p-4 w-80 shadow-[0_0_10px_black]"
-                >
-                    <h1 className="text-center text-2xl font-bold">Đăng ký tài khoản</h1>
-                    <label htmlFor="image_uploads" className="cursor-pointer">
-                        {preview ? (
-                            <img className="w-24 h-24 object-cover rounded-full m-auto" src={preview} alt="Xem trước ảnh đại diện" />
-                        ) : (
-                            <BsPersonCircle className="w-24 h-24 rounded-full m-auto" />
-                        )}
-                        <span className="block text-center text-sm text-accent mt-1">Chọn ảnh đại diện</span>
-                    </label>
+        <AuthCard
+            title="Đăng ký tài khoản"
+            subtitle="Tạo tài khoản để học miễn phí"
+            footer={
+                <>
+                    Đã có tài khoản?{" "}
+                    <Link to="/login" className="link link-primary font-medium">
+                        Đăng nhập
+                    </Link>
+                </>
+            }
+        >
+            <form noValidate onSubmit={createNewAccount} className="space-y-4">
+                <div className="text-center">
                     <input
-                        className="sr-only"
+                        className="peer sr-only"
                         type="file"
                         id="image_uploads"
                         accept=".jpg,.jpeg,.png,.webp"
                         onChange={getImage}
                     />
-
-                    {field("fullName", "Họ và tên", "text", "Nhập họ và tên...", "name")}
-                    {field("email", "Email", "email", "Nhập email của bạn...", "email")}
-                    {field("password", "Mật khẩu", "password", "Nhập mật khẩu...", "new-password")}
-
-                    <button
-                        type="submit"
-                        disabled={submitting}
-                        className="mt-2 bg-yellow-600 hover:bg-yellow-500 py-2 font-semibold text-lg cursor-pointer transition-all ease-in-out duration-300 rounded-sm disabled:opacity-60"
+                    <label
+                        htmlFor="image_uploads"
+                        className="group inline-flex cursor-pointer flex-col items-center gap-2 rounded-box p-1 peer-focus-visible:outline-2 peer-focus-visible:outline-primary"
                     >
-                        Tạo tài khoản
-                    </button>
+                        <span className="relative">
+                            <Avatar src={preview} size={192} className="size-24 border-4 border-base-300" />
+                            <span className="absolute -right-1 -bottom-1 grid size-9 place-items-center rounded-full bg-primary text-primary-content">
+                                <BsCamera aria-hidden="true" />
+                            </span>
+                        </span>
+                        <span className="text-sm font-medium text-primary">Chọn ảnh đại diện</span>
+                    </label>
+                </div>
 
-                    <GoogleLoginButton onSuccess={() => navigate("/", { replace: true })} />
-                    <p className="text-center">
-                        Đã có tài khoản? <Link to="/login" className="link text-accent">Đăng nhập</Link>
-                    </p>
-                </form>
-            </div>
-        </HomeLayout>
+                <TextField
+                    label="Họ và tên"
+                    icon={BsPerson}
+                    type="text"
+                    name="fullName"
+                    required
+                    autoComplete="name"
+                    placeholder="Nhập họ và tên..."
+                    maxLength={50}
+                    value={signupData.fullName}
+                    onChange={handleUserInput}
+                />
+                <TextField
+                    label="Email"
+                    icon={BsEnvelope}
+                    type="email"
+                    name="email"
+                    required
+                    autoComplete="email"
+                    placeholder="Nhập email của bạn..."
+                    value={signupData.email}
+                    onChange={handleUserInput}
+                />
+                <PasswordField
+                    label="Mật khẩu"
+                    name="password"
+                    required
+                    autoComplete="new-password"
+                    placeholder="Nhập mật khẩu..."
+                    value={signupData.password}
+                    onChange={handleUserInput}
+                />
+                <PasswordChecklist value={signupData.password} />
+
+                <button type="submit" disabled={submitting} className="btn btn-primary btn-block">
+                    {submitting && <span className="loading loading-spinner loading-sm" />}
+                    Tạo tài khoản
+                </button>
+            </form>
+
+            <GoogleLoginButton onSuccess={() => navigate("/", { replace: true })} />
+        </AuthCard>
     );
 }
 

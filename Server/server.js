@@ -22,20 +22,44 @@ if (env.isProduction && !process.env.FRONTEND_URL && !process.env.RENDER_EXTERNA
     console.warn('FRONTEND_URL is not set: browsers on other origins will be blocked by CORS');
 }
 
+let server;
+let stopping = false;
+
+function shutdown(reason, exitCode = 0) {
+    if (stopping) return;
+    stopping = true;
+    console.log(`${reason}: shutting down`);
+    if (!server) process.exit(exitCode);
+
+    // Slow clients must not keep a process that is being replaced alive for ever.
+    setTimeout(() => process.exit(exitCode), 10_000).unref();
+    server.close(async () => {
+        await mongoose.disconnect().catch(() => {});
+        process.exit(exitCode);
+    });
+}
+
+process.once('SIGTERM', () => shutdown('SIGTERM'));
+process.once('SIGINT', () => shutdown('SIGINT'));
+// A forgotten rejection in background work is a bug to log, not a reason to drop every visitor.
+process.on('unhandledRejection', (reason) => console.error('Unhandled promise rejection:', reason));
+// After an uncaught exception the state is unknown: exit so that the host starts a fresh process.
+process.on('uncaughtException', (error) => {
+    console.error('Uncaught exception:', error);
+    shutdown('uncaughtException', 1);
+});
+
 // Connect first, so no request is accepted before the database is ready.
 await connectionToDB();
 
-const server = createApp().listen(env.port, (error) => {
+server = createApp().listen(env.port, (error) => {
     if (error) throw error;
     console.log(`App is running at http://localhost:${env.port}`);
 });
 
-const shutdown = (signal) => {
-    console.log(`${signal} received, shutting down`);
-    server.close(async () => {
-        await mongoose.disconnect();
-        process.exit(0);
-    });
-};
-process.once('SIGTERM', shutdown);
-process.once('SIGINT', shutdown);
+// Longer than the idle timeout of the proxy in front (Render). Otherwise the proxy reuses a
+// connection this server has just closed, and visitors see an occasional 502.
+server.keepAliveTimeout = 120_000;
+server.headersTimeout = 125_000;
+// Room for a lecture video on a slow connection (Node's default is five minutes).
+server.requestTimeout = 15 * 60_000;

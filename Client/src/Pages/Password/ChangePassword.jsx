@@ -1,18 +1,21 @@
 import { useState } from "react";
 import toast from "react-hot-toast";
-import { AiOutlineArrowLeft } from "react-icons/ai";
 import { useDispatch } from "react-redux";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router";
 
+import AuthCard from "../../Compontents/AuthCard";
+import { PasswordChecklist, PasswordField } from "../../Compontents/FormFields";
 import { isPassword, PASSWORD_RULE } from "../../Helpers/regexMatcher";
-import HomeLayout from "../../Layouts/HomeLayout";
+import { usePageTitle } from "../../Helpers/usePageTitle";
 import { changePassword } from "../../Redux/Slices/AuthSlice";
 
 function ChangePassword() {
     const dispatch = useDispatch();
     const navigate = useNavigate();
+    usePageTitle("Đổi mật khẩu");
 
     const [userPassword, setUserPassword] = useState({ oldPassword: "", newPassword: "" });
+    const [submitting, setSubmitting] = useState(false);
 
     const handlePasswordChange = ({ target: { name, value } }) => {
         setUserPassword((current) => ({ ...current, [name]: value }));
@@ -28,53 +31,47 @@ function ChangePassword() {
             toast.error(PASSWORD_RULE);
             return;
         }
+        setSubmitting(true);
         const response = await dispatch(changePassword(userPassword));
+        setSubmitting(false);
         if (response?.payload?.success) navigate("/user/profile");
     };
 
-    const field = (name, label, placeholder, autoComplete) => (
-        <div className="flex flex-col gap-1">
-            <label className="text-lg font-semibold" htmlFor={name}>{label}</label>
-            <input
-                required
-                type="password"
-                name={name}
-                id={name}
-                autoComplete={autoComplete}
-                placeholder={placeholder}
-                className="bg-transparent px-2 py-1 border"
-                value={userPassword[name]}
-                onChange={handlePasswordChange}
-            />
-        </div>
-    );
-
     return (
-        <HomeLayout>
-            <div className="flex items-center justify-center h-[100vh]">
-                <form
-                    noValidate
-                    onSubmit={handleFormSubmit}
-                    className="flex flex-col justify-center gap-6 rounded-lg p-4 text-white w-80 h-[26rem] shadow-[0_0_10px_black]"
-                >
-                    <h1 className="text-center text-2xl font-bold">Đổi mật khẩu</h1>
-
-                    {field("oldPassword", "Mật khẩu cũ", "Nhập mật khẩu cũ", "current-password")}
-                    {field("newPassword", "Mật khẩu mới", "Nhập mật khẩu mới", "new-password")}
-
-                    <Link to="/user/profile" className="link text-accent flex items-center justify-center w-full gap-2">
-                        <AiOutlineArrowLeft /> Về trang hồ sơ
-                    </Link>
-
-                    <button
-                        className="w-full bg-yellow-600 hover:bg-yellow-700 transition-all ease-in-out duration-300 rounded-sm py-2 font-semibold text-lg cursor-pointer"
-                        type="submit"
-                    >
-                        Đổi mật khẩu
-                    </button>
-                </form>
-            </div>
-        </HomeLayout>
+        <AuthCard
+            title="Đổi mật khẩu"
+            footer={
+                <Link to="/user/profile" className="link link-primary font-medium">
+                    Về trang hồ sơ
+                </Link>
+            }
+        >
+            <form noValidate onSubmit={handleFormSubmit} className="space-y-4">
+                <PasswordField
+                    label="Mật khẩu cũ"
+                    name="oldPassword"
+                    required
+                    autoComplete="current-password"
+                    placeholder="Nhập mật khẩu cũ"
+                    value={userPassword.oldPassword}
+                    onChange={handlePasswordChange}
+                />
+                <PasswordField
+                    label="Mật khẩu mới"
+                    name="newPassword"
+                    required
+                    autoComplete="new-password"
+                    placeholder="Nhập mật khẩu mới"
+                    value={userPassword.newPassword}
+                    onChange={handlePasswordChange}
+                />
+                <PasswordChecklist value={userPassword.newPassword} />
+                <button type="submit" disabled={submitting} className="btn btn-primary btn-block">
+                    {submitting && <span className="loading loading-spinner loading-sm" />}
+                    Đổi mật khẩu
+                </button>
+            </form>
+        </AuthCard>
     );
 }
 

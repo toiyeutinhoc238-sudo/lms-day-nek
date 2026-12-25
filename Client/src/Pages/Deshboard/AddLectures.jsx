@@ -1,11 +1,13 @@
 import { useState } from "react";
 import toast from "react-hot-toast";
-import { AiOutlineArrowLeft } from "react-icons/ai";
+import { BsArrowLeft, BsCloudArrowUp } from "react-icons/bs";
 import { useDispatch } from "react-redux";
-import { Navigate, useLocation, useNavigate } from "react-router-dom";
+import { Navigate, useLocation, useNavigate } from "react-router";
 
+import FileDrop from "../../Compontents/FileDrop";
+import { TextAreaField, TextField } from "../../Compontents/FormFields";
 import { useObjectUrl } from "../../Helpers/useObjectUrl";
-import HomeLayout from "../../Layouts/HomeLayout";
+import { usePageTitle } from "../../Helpers/usePageTitle";
 import { addCourseLectures } from "../../Redux/Slices/LectureSlice";
 
 // Must not exceed MAX_VIDEO_UPLOAD_MB on the server.
@@ -15,6 +17,7 @@ function AddCourseLectures() {
     const courseDetails = useLocation().state;
     const dispatch = useDispatch();
     const navigate = useNavigate();
+    usePageTitle("Thêm bài giảng");
 
     const [userInput, setUserInput] = useState({ lecture: null, title: "", description: "" });
     const [progress, setProgress] = useState(null); // null while not uploading
@@ -28,10 +31,7 @@ function AddCourseLectures() {
         setUserInput((current) => ({ ...current, [name]: value }));
     }
 
-    function handleVideo({ target }) {
-        const video = target.files[0];
-        target.value = ""; // lets the same file be chosen again
-        if (!video) return;
+    function handleVideo(video) {
         if (video.size > MAX_VIDEO_MB * 1024 * 1024) {
             toast.error(`Video phải nhỏ hơn ${MAX_VIDEO_MB} MB`);
             return;
@@ -56,77 +56,63 @@ function AddCourseLectures() {
     }
 
     return (
-        <HomeLayout>
-            <div className="min-h-[90vh] py-16 text-white flex flex-col items-center justify-center gap-10 mx-5 sm:mx-16 md:mx-20">
-                <div className="flex flex-col gap-5 p-2 shadow-[0_0_10px_black] w-[80vw] md:w-96 rounded-lg">
-                    <header className="flex items-center justify-center relative">
-                        <button
-                            type="button"
-                            aria-label="Quay lại"
-                            className="absolute left-2 text-2xl text-green-500"
-                            onClick={() => navigate(-1)}
-                        >
-                            <AiOutlineArrowLeft />
-                        </button>
-                        <h1 className="text-xl text-yellow-500 font-semibold">Thêm bài giảng mới</h1>
-                    </header>
+        <section className="mx-auto max-w-2xl px-4 py-8">
+            <button type="button" className="btn btn-ghost btn-sm mb-4" onClick={() => navigate(-1)}>
+                <BsArrowLeft aria-hidden="true" /> Quay lại
+            </button>
 
-                    <form noValidate onSubmit={onFormSubmit} className="flex flex-col gap-3">
-                        <input
-                            type="text"
-                            name="title"
-                            placeholder="Nhập tiêu đề bài giảng"
-                            aria-label="Tiêu đề bài giảng"
-                            onChange={handleInputChange}
-                            className="bg-transparent px-3 py-1 border"
-                            value={userInput.title}
-                        />
-                        <textarea
-                            name="description"
-                            placeholder="Nhập mô tả bài giảng"
-                            aria-label="Mô tả bài giảng"
-                            onChange={handleInputChange}
-                            className="bg-transparent px-3 py-1 border resize-none overflow-y-auto h-36"
-                            value={userInput.description}
-                        />
+            <div className="surface p-6 sm:p-8">
+                <h1 className="text-2xl font-bold tracking-tight">Thêm bài giảng mới</h1>
+                <p className="mt-1 text-sm text-base-content/70">Khóa học: {courseDetails.title}</p>
 
-                        {videoSrc && (
-                            <video
-                                muted
-                                src={videoSrc}
-                                controls
-                                controlsList="nodownload nofullscreen"
-                                disablePictureInPicture
-                                className="w-full rounded-tl-lg rounded-tr-lg"
-                            />
-                        )}
-                        <label
-                            htmlFor="lecture"
-                            className={`border flex items-center justify-center cursor-pointer font-semibold ${
-                                videoSrc ? "py-2" : "h-48"
-                            }`}
-                        >
-                            {videoSrc ? "Chọn video khác" : `Chọn video (tối đa ${MAX_VIDEO_MB} MB)`}
-                        </label>
-                        <input
-                            type="file"
-                            className="sr-only"
-                            id="lecture"
-                            name="lecture"
-                            onChange={handleVideo}
-                            accept="video/mp4,video/webm,video/quicktime"
-                        />
+                <form noValidate onSubmit={onFormSubmit} className="mt-6 space-y-4">
+                    <TextField
+                        label="Tiêu đề bài giảng"
+                        name="title"
+                        type="text"
+                        placeholder="Nhập tiêu đề bài giảng"
+                        value={userInput.title}
+                        onChange={handleInputChange}
+                    />
+                    <TextAreaField
+                        label="Mô tả bài giảng"
+                        name="description"
+                        placeholder="Nhập mô tả bài giảng"
+                        value={userInput.description}
+                        onChange={handleInputChange}
+                        className="h-32"
+                    />
 
-                        {uploading && (
-                            <progress className="progress progress-warning w-full" value={progress} max="100" />
-                        )}
-                        <button type="submit" disabled={uploading} className="btn btn-primary py-1 font-semibold text-lg">
-                            {uploading ? (progress < 100 ? `Đang tải lên ${progress}%` : "Đang xử lý...") : "Thêm bài giảng"}
-                        </button>
-                    </form>
-                </div>
+                    {videoSrc && (
+                        <video
+                            muted
+                            src={videoSrc}
+                            controls
+                            controlsList="nodownload nofullscreen"
+                            disablePictureInPicture
+                            className="aspect-video w-full rounded-box bg-black"
+                        />
+                    )}
+                    <FileDrop label="Chọn video bài giảng" accept="video/mp4,video/webm,video/quicktime" onFile={handleVideo}>
+                        <span className="flex flex-col items-center gap-2 px-4 py-6 text-center">
+                            <BsCloudArrowUp className="size-8 text-primary" aria-hidden="true" />
+                            <span className="font-medium">
+                                {videoSrc ? "Chọn video khác" : "Kéo thả hoặc bấm để chọn video"}
+                            </span>
+                            <span className="text-sm text-base-content/70">MP4, WebM hoặc MOV, tối đa {MAX_VIDEO_MB} MB</span>
+                        </span>
+                    </FileDrop>
+
+                    {uploading && (
+                        <progress className="progress progress-primary w-full" value={progress} max="100" />
+                    )}
+                    <button type="submit" disabled={uploading} className="btn btn-primary btn-block">
+                        {uploading && <span className="loading loading-spinner loading-sm" />}
+                        {uploading ? (progress < 100 ? `Đang tải lên ${progress}%` : "Đang xử lý...") : "Thêm bài giảng"}
+                    </button>
+                </form>
             </div>
-        </HomeLayout>
+        </section>
     );
 }
 
