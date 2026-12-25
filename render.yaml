@@ -3,7 +3,7 @@ services:
     name: lms-app
     runtime: node
     plan: free
-    buildCommand: npm --prefix Client install && npm --prefix Client run build && npm --prefix Server install --omit=dev
+    buildCommand: npm --prefix Client install --include=dev && npm --prefix Client run build && npm --prefix Server install --omit=dev
     startCommand: npm --prefix Server start
     healthCheckPath: /ping
     envVars:

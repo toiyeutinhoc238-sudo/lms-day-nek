@@ -49,7 +49,7 @@ npm run dev            # http://localhost:5173
 
 Included `render.yaml` deploys both Client and Server in one Render Web Service:
 
-- **Build command:** `npm --prefix Client install && npm --prefix Client run build && npm --prefix Server install --omit=dev`
+- **Build command:** `npm --prefix Client install --include=dev && npm --prefix Client run build && npm --prefix Server install --omit=dev`
 - **Start command:** `npm --prefix Server start`
 - **Health check:** `/ping`
 
