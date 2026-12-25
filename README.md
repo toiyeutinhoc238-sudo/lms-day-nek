@@ -1,144 +1,59 @@
-# LMS(Learning Management System )
+# LMS (Learning Management System)
 
-This repository contains the source code and implementation of a Learning Management System (LMS) developed using the MERN stack (MongoDB, Express.js, React, Node.js) along with Tailwind CSS and DaisyUI for styling, Cloudinary for managing media, and Razorpay for subscription management.
-
-## VIDEO 
-
-https://youtu.be/T8YZitqdlEY
-
-## Table of Contents
-
-- [Overview](#overview)
-- [Features](#features)
-- [Installation](#installation)
-- [Subscription Management](#subscription-management)
-- [Prerequisites](#prerequisites)
-- [Contributing](#contributing)
-- [Further-Support](#further-support)
-
-## Overview
-
-The Learning Management System (LMS) is a web-based application that facilitates the management and delivery of educational content and training materials. It allows administrators to create courses, manage users, and track progress. Users can access courses, view content, and complete assessments. Additionally, it offers subscription management through Razorpay, allowing users to purchase and cancel subscriptions.
+A free-access Learning Management System built with the MERN stack, featuring Google Sign-In, role-based access control (USER / ADMIN), course & lecture management, and single-service deployment on Render.
 
 ## Features
 
-- User authentication and authorization (using JWT)
-- Course creation, modification, and deletion
-- Content upload and management via Cloudinary
-- User enrollment in courses and progress tracking
-- Interactive user interface using React and Tailwind CSS
-- Subscription management with Razorpay (for premium content)
+- Email/password sign-up & sign-in, plus **Google Sign-In** (Google Identity Services / OAuth 2.0)
+- Role-based access control (**USER** & **ADMIN**) with an **Admin Dashboard** for promoting/demoting users and managing courses & lectures
+- Automatic admin bootstrap via `ADMIN_EMAILS` environment variable
+- Course catalogue with search and category filter; all signed-in users can watch lectures for free
+- Single Render Web Service deployment (Express serves both `/api/v1` and the built React SPA on the same origin)
 
-## Admin Login Credentials
+**Stack:** Node.js, Express 5, MongoDB (Mongoose 9), Google Auth Library, React 19, `@react-oauth/google`, Redux Toolkit, React Router, Vite, Tailwind CSS, DaisyUI.
 
-By default, the LMS comes with an admin account. Use the following credentials to log in:
+## Quick start
 
-- **Email-1:** `pgupta49@gmail.com`
-- **Password-1:** `123456789@Lms`
-  
-## User Login Credentials
-
-By default, the LMS comes with an admin account. Use the following credentials to log in:
-
-- **Email-1:** `user1@gmail.com`
-- **Password-1:** `123456789@Lms`
-
-## Installation
-
- Clone the project 
-
-```bash
-git@github.com:Princegupta101/Larning-Management-System.git
-```
-
-### Setup instruction  for Frontend
-
-1. Move into the directory
-
-```bash
-cd Client
-```
-2. install  dependenices
-
-```bash
-npm install
-```
-3.  run the server
-
-```bash
-npm run dev
-```
-
-### Setup instruction  for Backend
-
-1. Move into the directory
+API:
 
 ```bash
 cd Server
-```
-2. install  dependenices
-
-```bash
 npm install
+cp .env.example .env   # set JWT_SECRET, MONGODB_URL, GOOGLE_CLIENT_ID, ADMIN_EMAILS
+npm run dev            # http://localhost:5000
 ```
-3.  run the server
+
+Web client (second terminal):
 
 ```bash
-npm run dev
-```
-4.  Set up environment variables:
-   Create a `.env` file in the `server` directory and add the following:
-
-```bash
-    PORT = <Port number >
-    MONGODB_URL=<Connection_LINK>
-    JWT_SECRET = <YOUR_LONG_JWT_SECRET>
-    JWT_EXPIRY = <JWT_EXPIRY>
-
-    FRONTEND_URL = <YOUR_FRONTEND_WEBSITE_URL>
-
-    CONTACT_US_EMAIL = <YOUR_CONTACT_US_EMAIL>
-
-    CLOUDINARY_CLOUD_NAME = <YOUR_CLOUDINARY_CLOUD_NAME>
-    CLOUDINARY_API_KEY = <YOUR_CLOUDINARY_API_KEY>
-    CLOUDINARY_API_SECRET = <YOUR_CLOUDINARY_API_SECRET>
-
-    SMTP_HOST = <YOUR_SMTP_HOST>
-    SMTP_PORT = <YOUR_SMTP_POST>
-    SMTP_USERNAME = <YOUR_SMTP_USERNAME>
-    SMTP_PASSWORD = <YOUR_SMTP_PASSWORD>
-    SMTP_FROM_EMAIL = <YOUR_SMTP_FROM_EMAIL>
-
-    RAZORPAY_KEY_ID = <YOUR_RAZORPAY_KEY>
-    RAZORPAY_SECRET = <YOUR_RAZORPAY_SECRET>
-    RAZORPAY_PLAN_ID = <YOUR_RAZORPAY_PLAN_ID>
+cd Client
+npm install
+npm run dev            # http://localhost:5173
 ```
 
-## Subscription Management
+## Configuration (`Server/.env`)
 
-- Users can purchase subscriptions for accessing premium content or features.
-- Implement a subscription management interface that allows users to:
-  - View available subscription plans
-  - Select and purchase a subscription plan via Razorpay
-  - Cancel an existing subscription
+| Variable | Needed | Purpose |
+| --- | --- | --- |
+| `JWT_SECRET` | always | Signs session tokens. Use a long random string. |
+| `MONGODB_URL` | production | MongoDB Atlas connection string (Free M0 tier supported). |
+| `GOOGLE_CLIENT_ID` | Google Sign-In | Google OAuth 2.0 Web Client ID. |
+| `ADMIN_EMAILS` | optional | Comma-separated emails automatically granted `ADMIN` role on sign-up/sign-in. |
+| `NODE_ENV` | local work | `development` locally; `production` on Render. |
+| `PORT` | optional | Default `5000` (Render sets this automatically). |
+| `FRONTEND_URL` | optional | Auto-detected from `RENDER_EXTERNAL_URL` on Render single-service deploy. |
+| `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | uploads | Optional Cloudinary account (free tier) for persistent image/video hosting. |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_FROM_EMAIL`, `CONTACT_US_EMAIL` | email | Optional outgoing mail for password reset and contact form. |
 
-## Low Level Diagram
-![diagram](low-level-diagram.png)
+## Render Deployment (Free Tier, Single Service)
 
-## Prerequisites
+Included `render.yaml` deploys both Client and Server in one Render Web Service:
 
-Before running this project locally, ensure you have the following installed:
+- **Build command:** `npm --prefix Client install && npm --prefix Client run build && npm --prefix Server install --omit=dev`
+- **Start command:** `npm --prefix Server start`
+- **Health check:** `/ping`
 
-- [Node.js](https://nodejs.org/) (v14.x or higher)
-- [npm](https://www.npmjs.com/) (v6.x or higher)
-- [MongoDB](https://www.mongodb.com/) (v4.x or higher)
-- [Cloudinary](https://cloudinary.com/) account and API credentials
-- [Razorpay](https://razorpay.com/) account and API credentials
+## Tests and checks
 
-## Contributing
-
-We welcome contributions to Learning Management System  Feel free to create pull requests with your enhancements or bug fixes. Please ensure your contributions adhere to the coding style and conventions used in the project.
-
-## Further-Support
-
-If you encounter any issues or have questions, feel free to raise them as GitHub issues, and we'll be happy to assist you.
+- `npm --prefix Server test` — runs API & auth/RBAC tests against an in-memory MongoDB.
+- `npm --prefix Client run lint` and `npm --prefix Client run build`

@@ -1,38 +1,60 @@
-import {createAsyncThunk, createSlice} from '@reduxjs/toolkit'
-import toast from 'react-hot-toast';
+import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
 
-import axiosInstance from '../../Helpers/axiosinstance';
+import { apiRequest } from "../../Helpers/apiRequest";
+import axiosInstance from "../../Helpers/axiosinstance";
 
-const initialState={
-    allUsersCount :0,
-    subscribedCount:0
+const initialState = {
+    allUsersCount: 0,
+    adminUsersCount: 0,
+    googleUsersCount: 0,
+    totalCoursesCount: 0,
+    users: [],
 };
 
-export const getStatsData=createAsyncThunk("stats/get", async()=>{
-    try {
-        const response= axiosInstance.get("/admin/stats/users");
-        toast.promise(response,{
-            loading:"Getting the stats........",
-            success:(data)=>{
-                return data?.data?.message
-            }, 
-            error:"Failed to load stats"
-        })
-        return (await response).data;
-    } catch (error) {
-        toast.error(error?.response?.data?.message)
-    }
-})
-const statSlice  = createSlice({
-    name:"state",
+export const getStatsData = createAsyncThunk("stats/get", (_, thunkApi) =>
+    apiRequest(axiosInstance.get("/admin/stats/users"), { error: "Failed to load stats" }, thunkApi)
+);
+
+export const getAllUsers = createAsyncThunk("stats/users", (_, thunkApi) =>
+    apiRequest(axiosInstance.get("/user/admin/users"), { error: "Failed to load users" }, thunkApi)
+);
+
+export const updateUserRole = createAsyncThunk("stats/updateUserRole", ({ id, role }, thunkApi) =>
+    apiRequest(
+        axiosInstance.patch(`/user/admin/users/${id}/role`, { role }),
+        { loading: "Updating user role...", error: "Failed to update role" },
+        thunkApi
+    )
+);
+
+const statSlice = createSlice({
+    name: "stat",
     initialState,
-    reducers:{},
-    extraReducers:(builder)=>{
-        builder.addCase(getStatsData.fulfilled,(state, action)=>{
-            // console.log(action)
-            state.allUsersCount = action?.payload?.allUsersCount;
-            state.subscribedCount = action?.payload?.subscribedUsersCount;
-        });
-    }
-})
+    reducers: {},
+    extraReducers: (builder) => {
+        builder
+            .addCase(getStatsData.fulfilled, (state, action) => {
+                state.allUsersCount = action.payload.allUsersCount ?? 0;
+                state.adminUsersCount = action.payload.adminUsersCount ?? 0;
+                state.googleUsersCount = action.payload.googleUsersCount ?? 0;
+                state.totalCoursesCount = action.payload.totalCoursesCount ?? 0;
+            })
+            .addCase(getAllUsers.fulfilled, (state, action) => {
+                state.users = action.payload.users ?? [];
+            })
+            .addCase(updateUserRole.fulfilled, (state, action) => {
+                const updated = action.payload.user;
+                if (!updated) return;
+                const index = state.users.findIndex((item) => item._id === updated._id);
+                if (index !== -1) {
+                    const prevRole = state.users[index].role;
+                    state.users[index] = { ...state.users[index], role: updated.role };
+                    if (prevRole !== updated.role) {
+                        state.adminUsersCount += updated.role === "ADMIN" ? 1 : -1;
+                    }
+                }
+            });
+    },
+});
+
 export default statSlice.reducer;

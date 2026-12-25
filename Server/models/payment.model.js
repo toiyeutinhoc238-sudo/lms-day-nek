@@ -7,7 +7,8 @@ import {model, Schema} from 'mongoose';
 const payamentSchema =new Schema({
     razorpay_payment_id:{
         type:String,
-        required:true
+        required:true,
+        unique:true
     },
     razorpay_subscription_id:{
         type:String,

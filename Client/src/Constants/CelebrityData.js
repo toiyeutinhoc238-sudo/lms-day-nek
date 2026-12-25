@@ -1,9 +1,9 @@
  
- import apj from '../Assets/Images/apj.png';
- import billGates from '../Assets/Images/billGates.png'
- import einstein from '../Assets/Images/einstein.png';
- import nelsonMandela from '../Assets/Images/nelsonMandela.png';
- import steveJobs from '../Assets/Images/steveJobs.png';
+ import apj from '../Assets/Images/apj.webp';
+ import billGates from '../Assets/Images/billGates.webp'
+ import einstein from '../Assets/Images/einstein.webp';
+ import nelsonMandela from '../Assets/Images/nelsonMandela.webp';
+ import steveJobs from '../Assets/Images/steveJobs.webp';
 
  export const celebrities=[
     {
@@ -26,7 +26,7 @@
     },
     {
         title : "Steve Jobs", 
-        description : "Were here to put a dent in the universe. Otherwise why else even be here?",
+        description : "We're here to put a dent in the universe. Otherwise why else even be here?",
         image: steveJobs,
         slideNumber:4,
     },

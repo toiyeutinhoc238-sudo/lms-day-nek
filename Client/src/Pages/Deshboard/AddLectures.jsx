@@ -1,134 +1,133 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import toast from "react-hot-toast";
 import { AiOutlineArrowLeft } from "react-icons/ai";
 import { useDispatch } from "react-redux";
-import { useLocation, useNavigate } from "react-router-dom";
+import { Navigate, useLocation, useNavigate } from "react-router-dom";
 
+import { useObjectUrl } from "../../Helpers/useObjectUrl";
 import HomeLayout from "../../Layouts/HomeLayout";
 import { addCourseLectures } from "../../Redux/Slices/LectureSlice";
 
-function AddCourseLectures (){
+// Must not exceed MAX_VIDEO_UPLOAD_MB on the server.
+const MAX_VIDEO_MB = Number(import.meta.env.VITE_MAX_VIDEO_UPLOAD_MB) || 50;
 
+function AddCourseLectures() {
     const courseDetails = useLocation().state;
-    
     const dispatch = useDispatch();
     const navigate = useNavigate();
 
-    const [userInput, setUserInput] = useState({
-        id: courseDetails?._id,
-        lecture: undefined,
-        title: "",
-        description: "",
-        videoSrc: ""
-    });
+    const [userInput, setUserInput] = useState({ lecture: null, title: "", description: "" });
+    const [progress, setProgress] = useState(null); // null while not uploading
+    const videoSrc = useObjectUrl(userInput.lecture);
 
-    function handleInputChange(e) {
-        const {name, value} = e.target;
-        setUserInput({
-            ...userInput,
-            [name]: value
-        })
+    if (!courseDetails?._id) return <Navigate to="/courses" replace />;
+
+    const uploading = progress !== null;
+
+    function handleInputChange({ target: { name, value } }) {
+        setUserInput((current) => ({ ...current, [name]: value }));
     }
 
-    function handleVideo(e) {
-        const video = e.target.files[0];
-        const source = window.URL.createObjectURL(video);
-        console.log(source);
-        setUserInput({
-            ...userInput,
-            lecture: video,
-            videoSrc: source
-        })
-    }
-
-    async function onFormSubmit(e) {
-        e.preventDefault();
-        if(!userInput.lecture || !userInput.title || !userInput.description) {
-            toast.error("All fields are mandatory")
+    function handleVideo({ target }) {
+        const video = target.files[0];
+        target.value = ""; // lets the same file be chosen again
+        if (!video) return;
+        if (video.size > MAX_VIDEO_MB * 1024 * 1024) {
+            toast.error(`The video must be smaller than ${MAX_VIDEO_MB} MB`);
             return;
         }
-        const response = await dispatch(addCourseLectures(userInput));
-        if(response?.payload?.success) {
-            navigate(-1);
-            setUserInput({
-                id: courseDetails?._id,
-                lecture: undefined,
-                title: "",
-                description: "",
-                videoSrc: ""
-            })
-        }
+        setUserInput((current) => ({ ...current, lecture: video }));
     }
-    useEffect(() => {
-        if(!courseDetails) navigate("/courses");
-    }, [])
+
+    async function onFormSubmit(event) {
+        event.preventDefault();
+        if (!userInput.lecture || !userInput.title.trim() || !userInput.description.trim()) {
+            toast.error("All fields are mandatory");
+            return;
+        }
+
+        setProgress(0);
+        const response = await dispatch(
+            addCourseLectures({ ...userInput, id: courseDetails._id, onProgress: setProgress })
+        );
+        setProgress(null);
+
+        if (response?.payload?.success) navigate(-1);
+    }
 
     return (
         <HomeLayout>
-            <div className="min-h-[90vh] text-white flex flex-col items-center justify-center gap-10 mx-5 sm:mx-16 md:mx-20">
-                <div className="flex flex-col gap-5 p-2 shadow-[0_0_10px_black] w-[80vw] md:w-96  rounded-lg">
+            <div className="min-h-[90vh] py-16 text-white flex flex-col items-center justify-center gap-10 mx-5 sm:mx-16 md:mx-20">
+                <div className="flex flex-col gap-5 p-2 shadow-[0_0_10px_black] w-[80vw] md:w-96 rounded-lg">
                     <header className="flex items-center justify-center relative">
-                        <button 
+                        <button
+                            type="button"
+                            aria-label="Back"
                             className="absolute left-2 text-2xl text-green-500"
                             onClick={() => navigate(-1)}
                         >
-                            <AiOutlineArrowLeft/>
+                            <AiOutlineArrowLeft />
                         </button>
-                        <h1 className="text-xl text-yellow-500 font-semibold">
-                            Add new lecture
-                        </h1>
+                        <h1 className="text-xl text-yellow-500 font-semibold">Add new lecture</h1>
                     </header>
-                    <form 
-                        onSubmit={onFormSubmit} className="flex flex-col gap-3"
-                    >
 
-                        <input 
+                    <form noValidate onSubmit={onFormSubmit} className="flex flex-col gap-3">
+                        <input
                             type="text"
                             name="title"
                             placeholder="enter the title of the lecture"
+                            aria-label="Lecture title"
                             onChange={handleInputChange}
                             className="bg-transparent px-3 py-1 border"
                             value={userInput.title}
                         />
-                        <textarea 
-                            type="text"
+                        <textarea
                             name="description"
                             placeholder="enter the description of the lecture"
+                            aria-label="Lecture description"
                             onChange={handleInputChange}
-                            className="bg-transparent px-3 py-1 border resize-none overflow-y-scroll h-36"
+                            className="bg-transparent px-3 py-1 border resize-none overflow-y-auto h-36"
                             value={userInput.description}
                         />
-                        {userInput.videoSrc ? (
-                            <video 
+
+                        {videoSrc && (
+                            <video
                                 muted
-                                src={userInput.videoSrc}
-                                controls 
+                                src={videoSrc}
+                                controls
                                 controlsList="nodownload nofullscreen"
                                 disablePictureInPicture
-                                className="object-fill rounded-tl-lg rounded-tr-lg w-full"
-                            >
-
-                            </video>
-                        ) : (
-                            <div className="h-48 border flex items-center justify-center cursor-pointer">
-                                <label className="font-semibold text-cl cursor-pointer" htmlFor="lecture">Choose your video</label>
-                                <input
-                                    type="file"
-                                    className="hidden" 
-                                    id="lecture" 
-                                    name="lecture" 
-                                    onChange={handleVideo}
-                                    accept="video/mp4 video/x-mp4 video/*" 
-                                />
-                            </div>
+                                className="w-full rounded-tl-lg rounded-tr-lg"
+                            />
                         )}
-                        <button type="submit" className="btn btn-primary py-1 font-semibold text-lg">
-                            Add new Lecture
+                        <label
+                            htmlFor="lecture"
+                            className={`border flex items-center justify-center cursor-pointer font-semibold ${
+                                videoSrc ? "py-2" : "h-48"
+                            }`}
+                        >
+                            {videoSrc ? "Choose a different video" : `Choose your video (max ${MAX_VIDEO_MB} MB)`}
+                        </label>
+                        <input
+                            type="file"
+                            className="sr-only"
+                            id="lecture"
+                            name="lecture"
+                            onChange={handleVideo}
+                            accept="video/mp4,video/webm,video/quicktime"
+                        />
+
+                        {uploading && (
+                            <progress className="progress progress-warning w-full" value={progress} max="100" />
+                        )}
+                        <button type="submit" disabled={uploading} className="btn btn-primary py-1 font-semibold text-lg">
+                            {uploading ? (progress < 100 ? `Uploading ${progress}%` : "Processing...") : "Add new Lecture"}
                         </button>
                     </form>
                 </div>
-            </div>  
+            </div>
         </HomeLayout>
-    )
+    );
 }
+
 export default AddCourseLectures;

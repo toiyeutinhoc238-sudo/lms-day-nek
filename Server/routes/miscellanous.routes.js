@@ -3,6 +3,7 @@ import { Router } from 'express';
 
 import { contactUs, userStats } from '../controllers/miscellaneous.controller.js';
 import { authorizedRoles, isLoggedIn } from '../middlewares/auth.middlewares.js';
+import { contactLimiter } from '../middlewares/security.middleware.js';
 
 const router = Router();
 /**
@@ -10,7 +11,7 @@ const router = Router();
  * @description Handles the contact form submission.
  * @access Public
  */
-router.route('/contact').post(contactUs);
+router.route('/contact').post(contactLimiter, contactUs);
 /**
  * @route GET /admin/stats/users
  * @description Fetches user statistics for admin.

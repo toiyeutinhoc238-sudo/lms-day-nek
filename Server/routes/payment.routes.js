@@ -1,6 +1,6 @@
 import {Router } from 'express'
 
-import { allPayments, buySubscription, cancelSubscription, getRaZorpayApikey, verifySubscription } from '../controllers/payment.controllers.js';
+import { allPayments, buySubscription, cancelSubscription, getRazorpayApiKey, verifySubscription } from '../controllers/payment.controllers.js';
 import { authorizedRoles, isLoggedIn } from '../middlewares/auth.middlewares.js';
 
 const router = Router();
@@ -13,7 +13,7 @@ router
     .route('/razorpay-key')
     .get(
         isLoggedIn,
-        getRaZorpayApikey
+        getRazorpayApiKey
     );
 /**
  * @route POST /subscribe

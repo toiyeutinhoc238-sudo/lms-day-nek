@@ -1,54 +1,64 @@
-import jwt from "jsonwebtoken";
+import jwt from 'jsonwebtoken';
 
-import User from '../models/usermodel.js'
-import AppError from "../utils/error.util.js";
+import env from '../config/env.js';
+import User from '../models/usermodel.js';
+import AppError from '../utils/error.util.js';
+
+const sessionExpired = () => new AppError('Your session has expired, please login again', 401);
 
 /**
  * @isLoggedIn - Middleware to check if the user is authenticated.
  * Verifies the JWT token from the cookies and attaches the user details to the request object.
- * If no token is present or invalid, it returns an "Unauthenticated" error.
+ * Role and subscription are read from the database, so changes take effect immediately
+ * instead of when the token expires.
  */
+const isLoggedIn = async (req, _res, next) => {
+    const { token } = req.cookies;
 
-const isLoggedIn = async (req, res, next)=>{
-    const {token}= req.cookies;
-
-    if(!token){
-        return next(new AppError('Unauthenticated, pls login  again ', 401));
+    if (!token) {
+        throw new AppError('Unauthenticated, please login again', 401);
     }
-    const userDetails= await jwt.verify(token , process.env.JWT_SECRET );
 
-    req.user = userDetails;
+    let payload;
+    try {
+        payload = jwt.verify(token, env.jwtSecret, { algorithms: ['HS256'] });
+    } catch {
+        throw sessionExpired();
+    }
 
+    const user = await User.findById(payload.id).select('role subscription +passwordChangedAt');
+    if (!user || user.changedPasswordAfter(payload.iat)) {
+        throw sessionExpired();
+    }
+
+    req.user = { id: user.id, role: user.role, subscription: user.subscription };
     next();
-}
+};
+
 /**
  * @authorizedRoles - Middleware to check if the user has authorized roles.
  * It ensures that the current user has one of the roles required to access the route.
  */
-const authorizedRoles = (...roles)=>async(req, res, next)=>{
-    const currentUserRoles =req.user.roles;
-    if(roles.includes(currentUserRoles)){
-        return next (
-            new AppError("You do not have permission to acess this route", 400)
-        )
+const authorizedRoles = (...roles) => (req, _res, next) => {
+    if (!roles.includes(req.user.role)) {
+        throw new AppError('You do not have permission to access this route', 403);
     }
     next();
-}
+};
+
 /**
  * @authorizedSubscriber - Middleware to check if the user has an active subscription.
- * If the user is not an admin and does not have an active subscription, it returns a "Forbidden" error.
+ * Admins always have access.
  */
-const authorizedSubscriber =async(req, res, next) =>{
-    const user = await User.findById(id)
-    const subscription = user.subscription.status
-    const currentUserRole = user.role
-    if (currentUserRole !== 'ADMIN' && subscription !== 'active') {
-        return next(createError(403, "please subscribe to access this"))
+const authorizedSubscriber = (req, _res, next) => {
+    if (req.user.role !== 'ADMIN' && req.user.subscription?.status !== 'active') {
+        throw new AppError('Please subscribe to access this content', 403);
     }
-}
-export{
-    isLoggedIn,
+    next();
+};
+
+export {
     authorizedRoles,
     authorizedSubscriber,
-}
-    
+    isLoggedIn,
+};

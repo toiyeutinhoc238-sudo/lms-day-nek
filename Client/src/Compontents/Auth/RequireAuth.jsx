@@ -1,16 +1,16 @@
-
 import { useSelector } from "react-redux";
-import { Navigate, Outlet } from "react-router-dom";
+import { Navigate, Outlet, useLocation } from "react-router-dom";
 
-function RequireAuth({allowedRoles}){
-    const { isLoggedIn , role  }= useSelector((state)=>state.auth);
+function RequireAuth({ allowedRoles }) {
+    const { isLoggedIn, role } = useSelector((state) => state.auth);
+    const location = useLocation();
 
-    return isLoggedIn && allowedRoles.find((myRole)=>myRole ==role ) ? (
-        <Outlet/>
-    ): isLoggedIn ?(
-        <Navigate to="/denied"/>
-    ):(
-        <Navigate to="login"/>
-    )
+    if (!isLoggedIn) {
+        // Remember where the visitor was heading so login can bring them back.
+        return <Navigate to="/login" replace state={{ from: location }} />;
+    }
+
+    return allowedRoles.includes(role) ? <Outlet /> : <Navigate to="/denied" replace />;
 }
+
 export default RequireAuth;

@@ -1,8 +1,10 @@
- export function isEmail(string){
-    return string.match(/^(([^<>()[\]\\.,;:\s@\"]+(\.[^<>()[\]\\.,;:\s@\"]+)*)|(\".+\"))@((\[[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\])|(([a-zA-Z\-0-9]+\.)+[a-zA-Z]{2,}))$/);
-
+export function isEmail(string) {
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(string);
 }
-export function isPassword(string){
-    return string.match(/^(?=.*[0-9])(?=.*[!@#$%^&*])[a-zA-Z0-9!@#$%^&*]{6,16}$/);
 
+// Keep in sync with assertStrongPassword() in Server/utils/validate.js
+export function isPassword(string) {
+    return string.length >= 8 && string.length <= 64 && /[0-9]/.test(string) && /[^A-Za-z0-9]/.test(string);
 }
+
+export const PASSWORD_RULE = "Password must be 8-64 characters with at least a number and a special character";

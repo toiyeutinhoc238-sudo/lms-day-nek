@@ -1,24 +1,20 @@
-import mongoose from "mongoose";
+import mongoose from 'mongoose';
+
+import env from './env.js';
 
 /**
  * @Connects to MongoDB database
  */
 mongoose.set('strictQuery', false);
 
-const connectionToDB= async ()=>{
-
+const connectionToDB = async () => {
     try {
-        const{ connection}= await mongoose.connect(
-            process.env.MONGODB_URL||`mongodb://localhost:27017/my_database`
-        )
-    
-        if(connection){
-            console.log(`Connected to MongoDB :${connection.host}`);
-        }
-
-    } catch (e) {
-        console.log(e);
+        const { connection } = await mongoose.connect(env.mongoUrl);
+        console.log(`Connected to MongoDB: ${connection.host}`);
+    } catch (error) {
+        console.error('Could not connect to MongoDB:', error.message);
         process.exit(1);
-    } 
-}
+    }
+};
+
 export default connectionToDB;

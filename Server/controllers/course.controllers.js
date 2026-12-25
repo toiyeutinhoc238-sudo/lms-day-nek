@@ -1,275 +1,177 @@
-import cloudinary from 'cloudinary'
-import fs from 'fs/promises'
+import Course from '../models/course.model.js';
+import media from '../services/media.js';
+import AppError from '../utils/error.util.js';
+import { requireStrings } from '../utils/validate.js';
 
-import asyncHandler from '../middlewares/asyncHAndler.middleware.js';
-import Course from "../models/course.model.js"
-import AppError from "../utils/error.util.js";
+// The only fields a client may set; lectures and counters are managed by the server.
+const COURSE_FIELDS = ['title', 'description', 'category', 'createdBy'];
+
+async function findCourse(id, projection) {
+    const course = await Course.findById(id).select(projection);
+    if (!course) {
+        throw new AppError('Course not found', 404);
+    }
+    return course;
+}
 
 /**
  * @GET_ALL_COURSES
  * Fetches all courses excluding lectures.
  */
-export const getAllCourse = asyncHandler(async (req, res, next)=>{
-    try {
-        const courses = await Course.find({}).select('-lectures');
-        res.status(200).json({
-            success:true,
-            message:'All course',
-            courses,
-        })
-        
-    } catch (error) {
-        return next(
-            new AppError(e.message,500)
-        )
-    }
-      
-});
+export const getAllCourse = async (_req, res) => {
+    const courses = await Course.find().select('-lectures').lean();
+    res.status(200).json({
+        success: true,
+        message: 'All courses',
+        courses,
+    });
+};
+
 /**
  * @GET_LECTURES_BY_COURSE_ID
  * Fetches lectures for a specific course.
  */
-export const getLecturesByCourseId = asyncHandler(async (req, res, next)=>{
-    try {
-        const {id} = req.params;
+export const getLecturesByCourseId = async (req, res) => {
+    const course = await findCourse(req.params.id, 'lectures');
+    res.status(200).json({
+        success: true,
+        message: 'Course lectures fetched successfully',
+        lectures: course.lectures,
+    });
+};
 
-        const course = await  Course.findById(id);
-
-        if(!course){
-            return next(
-                new AppError(e.message,500)
-            )
-        }
-
-        res.status(200).json({
-            success:true,
-            message:'Course lectures fecthed sucesssfully ',
-            lectures:course.lectures,
-        })
-        
-        
-    } catch (error) {
-        return next(
-            new AppError(e.message,500)
-        )
-    }
-});
 /**
  * @CREATE_COURSE
- * Creates a new course and optionally uploads a thumbnail image.
+ * Creates a new course and uploads its thumbnail image.
  */
-export const createCourse = asyncHandler(async (req, res, next)=>{
-    const {title, description , category, createdBy}= req.body;
-    if(!title||! description ||! category||!createdBy){
-        return next(
-            new AppError('Alll fields are required ', 400)
-        )
+export const createCourse = async (req, res) => {
+    const fields = requireStrings(req.body, COURSE_FIELDS);
+    if (!req.file) {
+        throw new AppError('A thumbnail image is required', 400);
     }
-    
-    const course = await Course.create({
-        title,
-        description,
-        category,
-        createdBy,
-        thumbnail:{
-            public_id:'Dummy',
-            secure_url:'Dummy'
-        },
-    });
 
-    if(!course){
-        return next(
-            new AppError('Course could not created please try again  ', 500)
-        )
-    }
-    if(req.file){
-        try {
-            const result = await cloudinary.v2.uploader.upload(req.file.path,{
-                folder:'lms'
-            });
-            if(result){
-                course.thumbnail.public_id=result.public_id;
-                course.thumbnail.secure_url=result.secure_url;
-            }
-            fs.rm(`uploads/${req.file.filename}`);
-        }catch (error) {
-            return next(
-                new AppError(error.message, 500)
-            )
-        }
+    const course = new Course({ ...fields, thumbnail: { public_id: 'pending', secure_url: 'pending' } });
+    await course.validate(); // reject bad input before anything is uploaded
+
+    course.thumbnail = await media.uploadImage(req.file.path);
+    try {
         await course.save();
-        
-        res.status(200).json({
-            success:true,
-            message:'Course created sucesssfully ',
-            course,
-        })
-   
-    } 
-    
-});
+    } catch (error) {
+        await media.destroy(course.thumbnail.public_id);
+        throw error;
+    }
+
+    res.status(201).json({
+        success: true,
+        message: 'Course created successfully',
+        course,
+    });
+};
+
 /**
  * @UPDATE_COURSE_BY_ID
- * Updates an existing course by ID.
+ * Updates an existing course by ID, optionally replacing its thumbnail.
  */
-export const updateCourse = asyncHandler(async (req, res, next)=>{
-    try {
-        const {id}= req.params;
+export const updateCourse = async (req, res) => {
+    const course = await findCourse(req.params.id);
 
-    const course =  await Course.findByIdAndUpdate(
-        id,
-        {
-            $set:req.body
-        },
-        {
-            runValidators: true
+    for (const field of COURSE_FIELDS) {
+        if (req.body?.[field] !== undefined) {
+            course[field] = requireStrings(req.body, [field])[field];
         }
-    )   
-    if(!course){
-        return next (
-            new AppError("Course with given id does not exist", 500)
-        ) 
     }
-    
-    } catch (error) {
-        return next (
-            new AppError(error.message, 500)
-        )
+    await course.validate();
+
+    let previousThumbnail = null;
+    if (req.file) {
+        previousThumbnail = course.thumbnail?.public_id;
+        course.thumbnail = await media.uploadImage(req.file.path);
     }
+    await course.save();
+
+    if (previousThumbnail) await media.destroy(previousThumbnail);
+
     res.status(200).json({
-        success:true,
-        message:'Course Updated sucesssfully ',
-    })
-});
+        success: true,
+        message: 'Course updated successfully',
+        course,
+    });
+};
+
 /**
  * @DELETE_COURSE_BY_ID
- * Deletes a course by its ID.
+ * Deletes a course and its files.
  */
-export const removeCourse = asyncHandler(async (req, res, next)=>{
-    try {
-        const {id }= req.params;
-        const course = await  Course.findById(id);
-        if(!course){
-            return next (
-                new AppError("Course with given id does not exist", 500)
-            ) 
-        }
-        
-        await Course.findByIdAndDelete(id);
-
-        res.status(200).json({
-            success:true,
-            message:'Course Removed sucesssfully ',
-        })
-        
-    } catch (error) {
-        return next (
-            new AppError(error.message, 500)
-        )
+export const removeCourse = async (req, res) => {
+    const course = await Course.findByIdAndDelete(req.params.id);
+    if (!course) {
+        throw new AppError('Course not found', 404);
     }
-});
+
+    await Promise.all([
+        media.destroy(course.thumbnail?.public_id),
+        ...course.lectures.map((item) => media.destroy(item.lecture?.public_id, 'video')),
+    ]);
+
+    res.status(200).json({
+        success: true,
+        message: 'Course removed successfully',
+    });
+};
+
 /**
  * @ADD_LECTURE
  * Adds a lecture to a course and uploads video to Cloudinary.
  */
-export const addLectureToCourseById= asyncHandler(async(req, res, next )=>{
-    const { title, description} = req.body;
+export const addLectureToCourseById = async (req, res) => {
+    const { title, description } = requireStrings(req.body, ['title', 'description']);
+    if (!req.file) {
+        throw new AppError('A lecture video is required', 400);
+    }
+    await findCourse(req.params.id, '_id'); // do not upload for a course that does not exist
 
-    const {id }= req.params;
-    if(!title||! description){
-        return next(
-            new AppError('Alll fields are required ', 400)
-        )
+    const video = await media.uploadVideo(req.file.path);
+
+    // Atomic, so two uploads finishing at the same time cannot overwrite each other.
+    const course = await Course.findByIdAndUpdate(
+        req.params.id,
+        { $push: { lectures: { title, description, lecture: video } }, $inc: { numberOfLectures: 1 } },
+        { returnDocument: 'after', runValidators: true }
+    );
+    if (!course) {
+        await media.destroy(video.public_id, 'video');
+        throw new AppError('Course not found', 404);
     }
 
-    const course = await Course.findById(id);
+    res.status(200).json({
+        success: true,
+        message: 'Lecture added successfully',
+        course,
+        lectures: course.lectures,
+    });
+};
 
-    if(!course){
-        return next(
-            new AppError('course are not exist', 500)
-        )
-    }
-
-    const lectureData ={
-        title,
-        description,
-        lecture:{}
-    }
-    if(req.file){
-        try {
-            const result = await cloudinary.v2.uploader.upload(req.file.path,{
-                folder:'lms',
-                chunk_size:50000000,
-                resource_type:'video'
-            });
-            if(result){
-                lectureData.lecture.public_id=result.public_id;
-                lectureData.lecture.secure_url=result.secure_url;
-            }
-            fs.rm(`uploads/${req.file.filename}`);
-        }catch (error) {
-            return next(
-                new AppError(error.message, 500)
-            )
-        }
-        course.lectures.push(lectureData);
-        
-        course.numberOfLectures=course.lectures.length;
-
-        await course.save();
-        
-        res.status(200).json({
-            success:true,
-            message:' lecture Added sucesssfully ',
-            course,
-        })
-   
-    } 
-
-});
 /**
  * @REMOVE_LECTURE
  * Removes a lecture from a course by its ID and deletes the video from Cloudinary.
  */
-export const removeLecture =asyncHandler( async(req, res, next )=>{
-    try {
-        const courseId = req.params.courseId;
-        const lectureId = req.params.lectureId;
+export const removeLecture = async (req, res) => {
+    const { courseId, lectureId } = req.params;
 
-        const course = await Course.findById(courseId);
-        if (!course) {
-            return next(new AppError('Course not found', 404));
-        }
-
-        // Find the index of the lecture in the array
-        const lectureIndex = course.lectures.findIndex(
-            (lecture) => lecture._id.toString() === lectureId
-        );
-
-        if (lectureIndex === -1) {
-            return next(new AppError('Lecture not found', 404));
-        }
-         // Delete the lecture from cloudinary
-        await cloudinary.v2.uploader.destroy(
-            course.lectures[lectureIndex].lecture.public_id,
-            {
-            resource_type: 'video',
-            }
-        );
-        // Remove the lecture from the array
-        course.lectures.splice(lectureIndex, 1);
-        course.numberOfLectures -= 1;
-        
-        await course.save();
-
-        res.status(200).json({
-            success: true,
-            message: 'Lecture removed successfully',
-        });
-
-    }catch (error) {
-        return next (
-            new AppError(error.message, 500)
-        )
+    const course = await findCourse(courseId, 'lectures');
+    const lecture = course.lectures.id(lectureId);
+    if (!lecture) {
+        throw new AppError('Lecture not found', 404);
     }
-});
+
+    await Course.updateOne(
+        { _id: courseId, 'lectures._id': lectureId },
+        { $pull: { lectures: { _id: lectureId } }, $inc: { numberOfLectures: -1 } }
+    );
+    await media.destroy(lecture.lecture?.public_id, 'video');
+
+    res.status(200).json({
+        success: true,
+        message: 'Lecture removed successfully',
+    });
+};

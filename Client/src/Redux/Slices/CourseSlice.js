@@ -1,109 +1,75 @@
-import { createAsyncThunk, createSlice } from "@reduxjs/toolkit"
-import toast from "react-hot-toast";
+import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
 
+import { apiRequest } from "../../Helpers/apiRequest";
 import axiosInstance from "../../Helpers/axiosinstance";
 
-const initialState ={
-    courseData: []
+const COURSE_FIELDS = ["title", "description", "category", "createdBy"];
+
+const initialState = {
+    courseData: [],
+    status: "idle", // idle | loading | succeeded | failed
+};
+
+function toFormData(data) {
+    const formData = new FormData();
+    COURSE_FIELDS.forEach((field) => formData.append(field, data[field]));
+    formData.append("thumbnail", data.thumbnail);
+    return formData;
 }
 
-export const getAllCourse = createAsyncThunk("/course/get", async ()=>{
-    try {
-        const response=axiosInstance.get("/course");
-        toast.promise(response, {
-            loading:"loading course data ...",
-            success:"courses loaded sucessfully",
-            error:"Failed to get the courses",
-        });
-        return (await response).data.courses;
-    } catch (error) {
-        toast.error(error?.response?.data?.message);    
-    }
-})
+export const getAllCourse = createAsyncThunk("course/get", async (_, thunkApi) =>
+    apiRequest(axiosInstance.get("/course"), { error: "Failed to get the courses" }, thunkApi)
+);
 
-export const createNewCourse= createAsyncThunk("/course/create", async(data)=>{
-    try {
-        let fromData = new FormData();
-        fromData.append("title",data?.title);
-        fromData.append("description",data?.description);
-        fromData.append("category",data?.category);
-        fromData.append("createdBy",data?.createdBy);
-        fromData.append("thumbnail",data?.thumbnail);
+export const createNewCourse = createAsyncThunk("course/create", (data, thunkApi) =>
+    apiRequest(
+        axiosInstance.post("/course", toFormData(data)),
+        { loading: "Creating new course...", error: "Failed to create course" },
+        thunkApi
+    )
+);
 
-        const response=axiosInstance.post("/course", fromData);
-        toast.promise(response,{
-            loading:"Creating new course",
-            success:"Course created sucessfully",
-            error:"Failed to create course"
-        });
+export const updateCourse = createAsyncThunk("course/update", (data, thunkApi) => {
+    // Multipart is only needed when there is a new image.
+    const body = data.thumbnail
+        ? toFormData(data)
+        : Object.fromEntries(COURSE_FIELDS.map((field) => [field, data[field]]));
 
-        return (await response).data;
-        
-    } catch (error) {
-        toast.error(error?.response?.data?.message);
-    }
-})
+    return apiRequest(
+        axiosInstance.put(`/course/${data.id}`, body),
+        { loading: "Updating the course...", error: "Failed to update course" },
+        thunkApi
+    );
+});
 
-export const deleteCourse = createAsyncThunk("/course/delete", async (id)=>{
-    try {
-        const response=axiosInstance.delete(`/course/${id}`);
-        toast.promise(response, {
-            loading:"deleting course data ...",
-            success:"course deleted sucessfully",
-            error:"Failed to delete the course",
-        });
-        return (await response).data;
-    } catch (error) {
-        toast.error(error?.response?.data?.message);    
-    }
-})
+export const deleteCourse = createAsyncThunk("course/delete", (id, thunkApi) =>
+    apiRequest(
+        axiosInstance.delete(`/course/${id}`),
+        { loading: "Deleting the course...", error: "Failed to delete the course" },
+        thunkApi
+    )
+);
 
-export const updateCourse = createAsyncThunk("/course/update", async (data) => {
-    try {
-      // creating the form data from user data
-      const formData = new FormData();
-      formData.append("title", data.title);
-      formData.append("category", data.category);
-      formData.append("createdBy", data.createdBy);
-      formData.append("description", data.description);
-      // backend is not allowing change of thumbnail
-      if (data.thumbnail) {
-        formData.append("thumbnail", data.thumbnail);
-      }
-  
-      const res = axiosInstance.put(`/course/${data.id}`, {
-        title: data.title,
-        category: data.category,
-        createdBy: data.createdBy,
-        description: data.description,
-      });
-  
-      toast.promise(res, {
-        loading: "Updating the course...",
-        success: "Course updated successfully",
-        error: "Failed to update course",
-      });
-  
-      const response = await res;
-      return response.data;
-    } catch (error) {
-      console.log(error);
-      toast.error(error?.response?.data?.message);
-    }
-  });
-
-const courseSlice =createSlice({
-    name :"course",
+const courseSlice = createSlice({
+    name: "course",
     initialState,
-    reducers:{},
-    extraReducers:(builder)=>{
-        builder.addCase(getAllCourse.fulfilled,(state, action)=>{
-            if(action.payload){
-                state.courseData=[...action.payload]
-                
-            }
-        })
-    } 
+    reducers: {},
+    extraReducers: (builder) => {
+        builder
+            .addCase(getAllCourse.pending, (state) => {
+                state.status = "loading";
+            })
+            .addCase(getAllCourse.fulfilled, (state, action) => {
+                state.status = "succeeded";
+                state.courseData = action.payload.courses;
+            })
+            .addCase(getAllCourse.rejected, (state) => {
+                state.status = "failed";
+            })
+            .addCase(deleteCourse.fulfilled, (state, action) => {
+                state.courseData = state.courseData.filter((course) => course._id !== action.meta.arg);
+            });
+    },
 });
 
 export default courseSlice.reducer;

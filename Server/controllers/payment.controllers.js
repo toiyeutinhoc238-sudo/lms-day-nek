@@ -1,242 +1,230 @@
-import crypto from 'crypto'
+import crypto from 'crypto';
 
-import asyncHandler from '../middlewares/asyncHAndler.middleware.js';
 import Payment from '../models/payment.model.js';
 import User from '../models/usermodel.js';
-import AppError from "../utils/error.util.js";
-import { razorpay } from "../server.js";
+import payments from '../services/payments.js';
+import AppError from '../utils/error.util.js';
+import { requireStrings } from '../utils/validate.js';
+
+const MONTHS = [
+    'January', 'February', 'March', 'April', 'May', 'June',
+    'July', 'August', 'September', 'October', 'November', 'December',
+];
+
+// A subscription in one of these states is over and must never become active again.
+const ENDED_STATES = ['cancelled', 'completed', 'expired'];
+
+const WEBHOOK_STATUS = {
+    'subscription.activated': 'active',
+    'subscription.charged': 'active',
+    'subscription.resumed': 'active',
+    'subscription.halted': 'halted',
+    'subscription.paused': 'paused',
+    'subscription.cancelled': 'cancelled',
+    'subscription.completed': 'completed',
+};
+
+const sign = (secret, data) => crypto.createHmac('sha256', secret).update(data).digest('hex');
+
+function signaturesMatch(expected, received) {
+    const a = Buffer.from(expected);
+    const b = Buffer.from(String(received ?? ''));
+    return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+
+async function findSubscriber(id) {
+    const user = await User.findById(id);
+    if (user.role === 'ADMIN') {
+        throw new AppError('Admin accounts do not need a subscription', 400);
+    }
+    return user;
+}
 
 /**
  * @GET_RAZORPAY_ID
  * Returns the Razorpay API key for the client-side.
  */
-export const getRaZorpayApikey =asyncHandler(async(req, res, next)=>{
-    try {
-        res.status(200).json({
-            success:true,
-            message:'Razarpay API key ',
-            key:process.env.RAZORPAY_KEY_ID
-        });
-    } catch (error) {
-        return next(
-            new AppError(error.message, 500)
-        ) 
+export const getRazorpayApiKey = async (_req, res) => {
+    if (!process.env.RAZORPAY_KEY_ID) {
+        throw new AppError('Payments are not configured on this server', 503);
     }
-  
-});
+    res.status(200).json({
+        success: true,
+        message: 'Razorpay API key',
+        key: process.env.RAZORPAY_KEY_ID,
+    });
+};
+
 /**
  * @ACTIVATE_SUBSCRIPTION
  * Handles the subscription process for the user by creating a new Razorpay subscription.
  */
-export const buySubscription =asyncHandler(async(req, res, next)=>{
-    try {
-        const {id}= req.user;
-        const user =await User.findById(id);
-        if(!user){
-            return next(
-                new AppError("Unauthorize , please login")
-            )
-        }
-        if(user.role==='ADMIN'){
-            return next(
-                new AppError(" Admin cannot purchase a subscription", 400)
-            ) 
-        }
-        if (user.subscription.id && user.subscription.status === 'created') {
-            await user.save()
+export const buySubscription = async (req, res) => {
+    const user = await findSubscriber(req.user.id);
 
-            res.status(200).json({
-                success: true,
-                message: "subscribed successfully",
-                subscription_id: user.subscription.id
-            })
-        }
-        else{
-            const subscription = await razorpay.subscriptions.create({
-                plan_id:process.env.RAZORPAY_PLAN_ID,
-                customer_notify:1  ,
-                total_count: 12,
-            });
-            user.subscription.id = subscription.id;
-
-            user.subscription.status= subscription.status;
-        
-            await user.save();
-            console.log(user.subscription.id);
-            res.status(200).json({
-                success:true,
-                message:'Subscribed Sucessfully ',
-                subscription_id:subscription.id
-            });
-      }
-    } catch (error) {
-        return next(
-            new AppError(error.message, 500)
-        ) 
+    if (user.subscription?.status === 'active') {
+        throw new AppError('You already have an active subscription', 409);
     }
- 
-});
+
+    // Reuse a subscription that was created but not yet paid.
+    if (!(user.subscription?.id && user.subscription.status === 'created')) {
+        const subscription = await payments.run((razorpay) =>
+            razorpay.subscriptions.create({
+                plan_id: process.env.RAZORPAY_PLAN_ID,
+                customer_notify: 1,
+                total_count: 12,
+            })
+        );
+        user.subscription = { id: subscription.id, status: subscription.status };
+        await user.save();
+    }
+
+    res.status(200).json({
+        success: true,
+        message: 'Subscription ready for payment',
+        subscription_id: user.subscription.id,
+    });
+};
+
 /**
  * @VERIFY_SUBSCRIPTION
  * Verifies the payment for the subscription by validating the Razorpay payment signature.
  */
-export const verifySubscription =asyncHandler(async(req, res, next)=>{
-    try {
-        const {id }= req.user;
-        const {razorpay_payment_id, razorpay_signature , razorpay_subscription_id }= req.body;
-    
-        const user =await User.findById(id);
-        if(!user){
-            return next(
-                new AppError("Unauthorize , please login")
-            )
-        }
-        const subscriptionId= user.subscription.id;
+export const verifySubscription = async (req, res) => {
+    const { razorpay_payment_id, razorpay_signature, razorpay_subscription_id } = requireStrings(
+        req.body,
+        ['razorpay_payment_id', 'razorpay_signature', 'razorpay_subscription_id']
+    );
 
-        const generateSignature = crypto.createHmac('sha256', process.env.RAZORPAY_SECRET)
-                                                            .update(`${razorpay_payment_id}|${subscriptionId }`)
-                                                            .digest('hex')
-                                  
-        if (generateSignature !== razorpay_signature) {
-            return next(createError(400, "payment not verified , please try again"))
-        }
-      
-        await Payment.create({
-            razorpay_payment_id,
-            razorpay_signature,
-            razorpay_subscription_id,
-        })
-
-        user.subscription.status='active';
-    
-        await user.save();
-        res.status(200).json({
-            success:true,
-            message:'Payment verified Sucessfully ',
-        });
-    } catch (error) {
-        return next(
-            new AppError(error.message, 500)
-        ) 
+    const secret = process.env.RAZORPAY_SECRET;
+    if (!secret) {
+        throw new AppError('Payments are not configured on this server', 503);
     }
-  
-});
+
+    const user = await findSubscriber(req.user.id);
+    const subscriptionId = user.subscription?.id;
+
+    if (
+        !subscriptionId ||
+        subscriptionId !== razorpay_subscription_id ||
+        !signaturesMatch(sign(secret, `${razorpay_payment_id}|${subscriptionId}`), razorpay_signature)
+    ) {
+        throw new AppError('Payment not verified, please try again', 400);
+    }
+
+    // A signature stays valid forever. Without this check, replaying it after
+    // cancelling would reactivate the subscription for free.
+    if (await Payment.exists({ razorpay_payment_id })) {
+        if (user.subscription.status !== 'active') {
+            throw new AppError('This payment has already been used', 409);
+        }
+    } else {
+        user.subscription.status = 'active';
+        await user.save();
+        await Payment.updateOne(
+            { razorpay_payment_id },
+            { $setOnInsert: { razorpay_signature, razorpay_subscription_id } },
+            { upsert: true }
+        );
+    }
+
+    res.status(200).json({
+        success: true,
+        message: 'Payment verified successfully',
+    });
+};
+
 /**
  * @CANCEL_SUBSCRIPTION
- * Cancels the user's subscription with Razorpay and updates the user's subscription status to inactive.
+ * Cancels the user's subscription with Razorpay and marks it as cancelled.
  */
-export const cancelSubscription =asyncHandler(async(req, res, next)=>{
+export const cancelSubscription = async (req, res) => {
+    const user = await findSubscriber(req.user.id);
 
-    try {
-        const {id}= req.user;
-
-        const user = await User.findById(id);
-        if(!user){
-            return next(
-                new AppError("Unauthorize , please login")
-            )
-        }
-        if(user.role==='ADMIN'){
-            return next(
-                new AppError(" Admin cannot purchase a subscription", 400)
-            ) 
-        }
-
-        const subscriptionId= user.subscription.id;
-        const subscription =await razorpay.subscriptions.cancel(
-            subscriptionId
-        )
-        user.subscription.status='Inactive';
-
-        await user.save();
-
-        res.status(200).json({
-            success:true,
-            message:'UnSubscribed  Sucessfully ',
-        });
-    } catch (error) {
-        return next(
-            new AppError(error.message, 500)
-        ) 
+    if (!user.subscription?.id || user.subscription.status !== 'active') {
+        throw new AppError('You do not have an active subscription', 400);
     }
-    
-});
+
+    await payments.run((razorpay) => razorpay.subscriptions.cancel(user.subscription.id));
+    user.subscription.status = 'cancelled';
+    await user.save();
+
+    res.status(200).json({
+        success: true,
+        message: 'Unsubscribed successfully',
+    });
+};
+
 /**
- * @GET_RAZORPAY_ID
+ * @RAZORPAY_WEBHOOK
+ * Keeps subscription states in step with Razorpay (renewals, failed charges, cancellations).
+ * The request body is the raw Buffer, because the signature is computed over the exact bytes.
+ */
+export const razorpayWebhook = async (req, res) => {
+    const secret = process.env.RAZORPAY_WEBHOOK_SECRET;
+    if (!secret) {
+        throw new AppError('Webhook is not configured', 503);
+    }
+    if (
+        !Buffer.isBuffer(req.body) ||
+        !signaturesMatch(sign(secret, req.body), req.get('x-razorpay-signature'))
+    ) {
+        throw new AppError('Invalid webhook signature', 400);
+    }
+
+    const { event, payload } = JSON.parse(req.body.toString('utf8'));
+    const subscriptionId = payload?.subscription?.entity?.id;
+    const status = WEBHOOK_STATUS[event];
+
+    if (status && subscriptionId) {
+        // Events may arrive out of order, so ended subscriptions are left alone.
+        await User.updateOne(
+            { 'subscription.id': subscriptionId, 'subscription.status': { $nin: ENDED_STATES } },
+            { 'subscription.status': status }
+        );
+    }
+
+    res.status(200).json({ success: true });
+};
+
+async function getPlanAmount() {
+    try {
+        const plan = await payments.run((razorpay) => razorpay.plans.fetch(process.env.RAZORPAY_PLAN_ID));
+        return plan.item.amount / 100; // paise to rupees
+    } catch {
+        return null;
+    }
+}
+
+/**
+ * @ALL_PAYMENTS
  * Fetches and returns the payment records for all subscriptions, with monthly payment statistics.
  */
-export const allPayments =asyncHandler(async(req, res, next)=>{
-    try {
-        const{count,skip}=req.query;
-    
-        const allPayments = await razorpay.subscriptions.all({
-            count: count ? count : 10, // If count is sent then use that else default to 10
-            skip: skip ? skip : 0
-        })
+export const allPayments = async (req, res) => {
+    const count = Math.min(Math.max(Number.parseInt(req.query.count, 10) || 10, 1), 100);
+    const skip = Math.max(Number.parseInt(req.query.skip, 10) || 0, 0);
 
-        const monthNames = [
-            'January',
-            'February',
-            'March',
-            'April',
-            'May',
-            'June',
-            'July',
-            'August',
-            'September',
-            'October',
-            'November',
-            'December',
-        ];
+    const subscriptions = await payments.run((razorpay) => razorpay.subscriptions.all({ count, skip }));
 
-         const finalMonths = {
-            January: 0,
-            February: 0,
-            March: 0,
-            April: 0,
-            May: 0,
-            June: 0,
-            July: 0,
-            August: 0,
-            September: 0,
-            October: 0,
-            November: 0,
-            December: 0,
-        };
+    // Subscriptions that were opened at checkout but never paid are not sales.
+    const paid = subscriptions.items.filter((item) => item.paid_count > 0 && item.start_at);
 
-        const monthlyWisePayments = allPayments.items.map((payment) => {
-            // We are using payment.start_at which is in unix time, so we are converting it to Human readable format using Date()
-            const monthsInNumbers = new Date(payment.start_at * 1000);
-        
-            return monthNames[monthsInNumbers.getMonth()];
-        });
-
-          monthlyWisePayments.map((month) => {
-            Object.keys(finalMonths).forEach((objMonth) => {
-              if (month === objMonth) {
-                finalMonths[month] += 1;
-              }
-            });
-          });
-
-          const monthlySalesRecord = [];
-
-          Object.keys(finalMonths).forEach((monthName) => {
-            monthlySalesRecord.push(finalMonths[monthName]);
-          });
-        
-          res.status(200).json({
-            success: true,
-            message: 'All payments',
-            allPayments,
-            finalMonths,
-            monthlySalesRecord,
-          });
-    } catch (error) {
-        return next(
-            new AppError(error.message, 500)
-        ) 
+    const finalMonths = Object.fromEntries(MONTHS.map((month) => [month, 0]));
+    for (const item of paid) {
+        // start_at is unix time in seconds
+        finalMonths[MONTHS[new Date(item.start_at * 1000).getMonth()]] += 1;
     }
- 
-   
-});
+
+    const planAmount = await getPlanAmount();
+    const billedCycles = paid.reduce((total, item) => total + item.paid_count, 0);
+
+    res.status(200).json({
+        success: true,
+        message: 'All payments',
+        allPayments: subscriptions,
+        finalMonths,
+        monthlySalesRecord: Object.values(finalMonths),
+        paidSubscriptions: paid.length,
+        totalRevenue: planAmount === null ? null : billedCycles * planAmount,
+    });
+};

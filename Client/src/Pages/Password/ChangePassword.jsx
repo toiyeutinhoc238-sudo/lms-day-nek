@@ -4,26 +4,18 @@ import { AiOutlineArrowLeft } from "react-icons/ai";
 import { useDispatch } from "react-redux";
 import { Link, useNavigate } from "react-router-dom";
 
-import { isPassword } from "../../Helpers/regexMatcher";
+import { isPassword, PASSWORD_RULE } from "../../Helpers/regexMatcher";
 import HomeLayout from "../../Layouts/HomeLayout";
 import { changePassword } from "../../Redux/Slices/AuthSlice";
 
-function ChangePassword(){
-
+function ChangePassword() {
     const dispatch = useDispatch();
     const navigate = useNavigate();
 
-    const [userPassword, setUserPassword] = useState({
-    oldPassword: "",
-    newPassword: "",
-    });
+    const [userPassword, setUserPassword] = useState({ oldPassword: "", newPassword: "" });
 
-    const handlePasswordChange = (event) => {
-        const { name, value } = event.target;
-        setUserPassword({
-            ...userPassword,
-            [name]: value,
-        });
+    const handlePasswordChange = ({ target: { name, value } }) => {
+        setUserPassword((current) => ({ ...current, [name]: value }));
     };
 
     const handleFormSubmit = async (event) => {
@@ -31,76 +23,59 @@ function ChangePassword(){
         if (!userPassword.oldPassword || !userPassword.newPassword) {
             toast.error("All fields are mandatory");
             return;
-         } 
-        if(!isPassword(userPassword.newPassword)){
-            toast.error("Password should be 6 - 16 character long with atleast a number and special character");
+        }
+        if (!isPassword(userPassword.newPassword)) {
+            toast.error(PASSWORD_RULE);
             return;
         }
         const response = await dispatch(changePassword(userPassword));
-        if(response?.payload?.success){
-            navigate("/user/profile");
-            setUserPassword({
-                oldPassword: "",
-                newPassword: "",
-              });
-        }
-    }
-    return(
+        if (response?.payload?.success) navigate("/user/profile");
+    };
+
+    const field = (name, label, placeholder, autoComplete) => (
+        <div className="flex flex-col gap-1">
+            <label className="text-lg font-semibold" htmlFor={name}>{label}</label>
+            <input
+                required
+                type="password"
+                name={name}
+                id={name}
+                autoComplete={autoComplete}
+                placeholder={placeholder}
+                className="bg-transparent px-2 py-1 border"
+                value={userPassword[name]}
+                onChange={handlePasswordChange}
+            />
+        </div>
+    );
+
+    return (
         <HomeLayout>
             <div className="flex items-center justify-center h-[100vh]">
                 <form
-                onSubmit={handleFormSubmit}
-                className="flex flex-col justify-center gap-6 rounded-lg p-4 text-white w-80 h-[26rem] shadow-[0_0_10px_black]"
+                    noValidate
+                    onSubmit={handleFormSubmit}
+                    className="flex flex-col justify-center gap-6 rounded-lg p-4 text-white w-80 h-[26rem] shadow-[0_0_10px_black]"
                 >
-                <h1 className="text-center text-2xl font-bold">Change Password</h1>
+                    <h1 className="text-center text-2xl font-bold">Change Password</h1>
 
-                <div className="flex flex-col gap-1">
-                    <label className="text-lg font-semibold" htmlFor="oldPassword">
-                    Old Password
-                    </label>
-                    <input
-                    required
-                    type="password"
-                    name="oldPassword"
-                    id="oldPassword"
-                    placeholder="Enter your old password"
-                    className="bg-transparent px-2 py-1 border"
-                    value={userPassword.oldPassword}
-                    onChange={handlePasswordChange}
-                    />
-                </div>
+                    {field("oldPassword", "Old Password", "Enter your old password", "current-password")}
+                    {field("newPassword", "New Password", "Enter your new password", "new-password")}
 
-                <div className="flex flex-col gap-1">
-                    <label className="text-lg font-semibold" htmlFor="newPassword">
-                    New Password
-                    </label>
-                    <input
-                    required
-                    type="password"
-                    name="newPassword"
-                    id="newPassword"
-                    placeholder="Enter your new password"
-                    className="bg-transparent px-2 py-1 border"
-                    value={userPassword.newPassword}
-                    onChange={handlePasswordChange}
-                    />
-                </div>
+                    <Link to="/user/profile" className="link text-accent flex items-center justify-center w-full gap-2">
+                        <AiOutlineArrowLeft /> Back to Profile
+                    </Link>
 
-                <Link to={"/user/profile"}>
-                    <p className="link text-accent cursor-pointer flex items-center justify-center w-full gap-2">
-                    <AiOutlineArrowLeft /> Back to Profile
-                    </p>
-                </Link>
-
-                <button
-                    className="w-full bg-yellow-600 hover:bg-yellow-700 transition-all ease-in-out duration-300 rounded-sm py-2 font-semibold text-lg cursor-pointer"
-                    type="submit"
-                >
-                    Change Password
-                </button>
+                    <button
+                        className="w-full bg-yellow-600 hover:bg-yellow-700 transition-all ease-in-out duration-300 rounded-sm py-2 font-semibold text-lg cursor-pointer"
+                        type="submit"
+                    >
+                        Change Password
+                    </button>
                 </form>
             </div>
         </HomeLayout>
-    )
+    );
 }
+
 export default ChangePassword;
