@@ -22,6 +22,28 @@ const clientDistDir = path.resolve(__dirname, '..', 'Client', 'dist');
 // Password reset tokens travel in the URL and must not end up in the logs.
 morgan.token('url', (req) => req.originalUrl.replace(/(\/user\/reset\/)[^/?]+/i, '$1[redacted]'));
 
+/**
+ * Serves the built React app. Vite puts a content hash in the name of every file under assets/,
+ * so browsers may keep those. index.html names them and has to be checked on every visit, or
+ * returning visitors keep running the previous deployment.
+ */
+export function serveClient(app, distDir) {
+    app.use('/assets', express.static(path.join(distDir, 'assets'), { maxAge: '1y', immutable: true }));
+    app.use(
+        express.static(distDir, {
+            maxAge: '1d',
+            setHeaders: (res, filePath) => {
+                if (filePath.endsWith('.html')) res.setHeader('Cache-Control', 'no-cache');
+            },
+        })
+    );
+    // Any other path is a page of the app. A missing asset is not: answering it with index.html
+    // would hand the browser HTML where it asked for a script.
+    app.get(/^(?!\/(?:api|assets)(?:\/|$)).*/, (_req, res) => {
+        res.set('Cache-Control', 'no-cache').sendFile(path.join(distDir, 'index.html'));
+    });
+}
+
 export function createApp() {
     const app = express();
     const allowedOrigins = env.allowedOrigins;
@@ -78,10 +100,7 @@ export function createApp() {
 
     // Serve the built React SPA when deployed as a single Render Web Service.
     if (env.nodeEnv !== 'test' && fs.existsSync(path.join(clientDistDir, 'index.html'))) {
-        app.use(express.static(clientDistDir, { maxAge: '1d' }));
-        app.get(/^(?!\/api(?:\/|$)).*/, (_req, res) => {
-            res.sendFile(path.join(clientDistDir, 'index.html'));
-        });
+        serveClient(app, clientDistDir);
     }
 
     app.use((_req, res) => {
