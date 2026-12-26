@@ -80,6 +80,7 @@ function Displaylectures() {
                     <InteractiveVideo
                         key={current._id}
                         src={current.lecture?.secure_url}
+                        title={current.title}
                         courseId={courseId}
                         lectureId={current._id}
                         isAdmin={isAdmin}

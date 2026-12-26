@@ -21,6 +21,7 @@ const SECTIONS = [
             "Giáo viên và quản trị viên của hệ thống xem được tài khoản, câu trả lời và cuộc trò chuyện với trợ lý AI.",
             "Học sinh không xem được câu trả lời của nhau.",
             "Ảnh và video đã tải lên có địa chỉ riêng: ai có địa chỉ đó đều mở được, kể cả khi không đăng nhập.",
+            "Video YouTube thì ai xem được tùy theo cài đặt của video đó trên YouTube.",
             "Giáo viên không đọc được mật khẩu, nhưng có thể tạo liên kết để học sinh đặt lại mật khẩu.",
         ],
     },
@@ -32,13 +33,14 @@ const SECTIONS = [
             "Trợ lý AI chạy trên một dịch vụ AI bên ngoài (mặc định là Cloudflare Workers AI). Dịch vụ này nhận câu hỏi, ghi chú của giáo viên và nội dung cuộc trò chuyện; hệ thống không gửi kèm tên hay email của học sinh.",
             "Một dịch vụ email, nếu được cấu hình, gửi thư đặt lại mật khẩu và thư liên hệ.",
             "Google, khi bạn chọn đăng nhập bằng Google. Nút đăng nhập của Google có thể đặt cookie riêng của Google.",
+            "YouTube (của Google), khi bài giảng là video YouTube: trình duyệt của bạn tải video thẳng từ YouTube, nên Google nhận được địa chỉ IP và thông tin xem video. Web dùng chế độ tăng cường quyền riêng tư (youtube-nocookie.com): lượt xem này không được dùng để cá nhân hóa YouTube của bạn.",
         ],
     },
     {
         title: "Cookie",
         items: [
             "Một cookie giữ phiên đăng nhập. Lựa chọn giao diện sáng hay tối được lưu ngay trên trình duyệt của bạn.",
-            "Hệ thống không dùng cookie quảng cáo hay công cụ theo dõi.",
+            "Hệ thống không tự đặt cookie quảng cáo hay công cụ theo dõi. Khi bạn xem video YouTube, YouTube có thể lưu dữ liệu riêng của họ trên trình duyệt.",
         ],
     },
     {

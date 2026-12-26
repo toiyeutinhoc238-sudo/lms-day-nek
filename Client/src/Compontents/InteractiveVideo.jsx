@@ -6,8 +6,10 @@ import { Link } from "react-router";
 import { errorMessage } from "../Helpers/apiRequest";
 import axiosInstance from "../Helpers/axiosinstance";
 import { formatTime } from "../Helpers/time";
+import { youTubeId, youTubeProblem } from "../Helpers/youtube";
 import { TextAreaField } from "./FormFields";
 import StopChat from "./StopChat";
+import YouTubePlayer from "./YouTubePlayer";
 
 const MAX_ANSWER_LENGTH = 2000;
 
@@ -16,9 +18,11 @@ const MAX_ANSWER_LENGTH = 2000;
  * Students cannot play or seek past a question they have not answered.
  * Teachers preview the same pauses, seek freely, and nothing they do is saved.
  */
-function InteractiveVideo({ src, courseId, lectureId, isAdmin }) {
+function InteractiveVideo({ src, title, courseId, lectureId, isAdmin }) {
     const url = `/course/${courseId}/lectures/${lectureId}/stops`;
+    // A <video>, or a YouTubePlayer that behaves like one.
     const videoRef = useRef(null);
+    const youtube = youTubeId(src);
     const [load, setLoad] = useState({ status: "loading", stops: [] });
     const [attempt, setAttempt] = useState(0);
     const [active, setActive] = useState(null);
@@ -184,29 +188,45 @@ function InteractiveVideo({ src, courseId, lectureId, isAdmin }) {
 
     return (
         <div>
-            <video
-                ref={videoRef}
-                src={src}
-                className="aspect-video w-full bg-black"
-                preload="metadata"
-                controls
-                playsInline
-                disablePictureInPicture
-                controlsList="nodownload"
-                onPlay={handlePlay}
-                onTimeUpdate={checkTime}
-                onSeeking={handleSeeking}
-                onSeeked={handleSeeked}
-                onEnded={handleEnded}
-                onError={() => setVideoFailed(true)}
-            />
+            {youtube ? (
+                <YouTubePlayer
+                    ref={videoRef}
+                    videoId={youtube}
+                    title={title}
+                    onPlay={handlePlay}
+                    onTimeUpdate={checkTime}
+                    onSeeking={handleSeeking}
+                    onSeeked={handleSeeked}
+                    onEnded={handleEnded}
+                    onError={setVideoFailed}
+                />
+            ) : (
+                <video
+                    ref={videoRef}
+                    src={src}
+                    className="aspect-video w-full bg-black"
+                    preload="metadata"
+                    controls
+                    playsInline
+                    disablePictureInPicture
+                    controlsList="nodownload"
+                    onPlay={handlePlay}
+                    onTimeUpdate={checkTime}
+                    onSeeking={handleSeeking}
+                    onSeeked={handleSeeked}
+                    onEnded={handleEnded}
+                    onError={() => setVideoFailed(true)}
+                />
+            )}
 
             {videoFailed && (
                 <p role="alert" className="notice m-5 [--notice-colour:var(--color-error)]">
                     <span>
-                        {isAdmin
-                            ? "Không phát được video. Có thể đã hết lưu lượng video tháng này (xem trang Quản trị), hoặc trình duyệt không hỗ trợ định dạng của video."
-                            : "Không phát được video. Hãy tải lại trang; nếu vẫn không được, báo thầy cô."}
+                        {youtube
+                            ? `${youTubeProblem(videoFailed)} ${isAdmin ? "Hãy kiểm tra chế độ hiển thị và quyền nhúng của video trên YouTube." : "Hãy báo thầy cô."}`
+                            : isAdmin
+                              ? "Không phát được video. Có thể đã hết lưu lượng video tháng này (xem trang Quản trị), hoặc trình duyệt không hỗ trợ định dạng của video."
+                              : "Không phát được video. Hãy tải lại trang; nếu vẫn không được, báo thầy cô."}
                     </span>
                 </p>
             )}

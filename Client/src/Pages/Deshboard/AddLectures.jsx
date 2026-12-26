@@ -6,13 +6,20 @@ import { Navigate, useLocation, useNavigate } from "react-router";
 
 import FileDrop from "../../Compontents/FileDrop";
 import { TextAreaField, TextField } from "../../Compontents/FormFields";
+import YouTubePlayer from "../../Compontents/YouTubePlayer";
 import axiosInstance from "../../Helpers/axiosinstance";
 import { useObjectUrl } from "../../Helpers/useObjectUrl";
 import { usePageTitle } from "../../Helpers/usePageTitle";
+import { youTubeId, youTubeProblem } from "../../Helpers/youtube";
 import { addCourseLectures } from "../../Redux/Slices/LectureSlice";
 
 // Must not exceed MAX_VIDEO_UPLOAD_MB on the server.
 const MAX_VIDEO_MB = Number(import.meta.env.VITE_MAX_VIDEO_UPLOAD_MB) || 50;
+
+const SOURCES = [
+    ["file", "Tải video lên"],
+    ["youtube", "Dán link YouTube"],
+];
 
 function AddCourseLectures() {
     const courseDetails = useLocation().state;
@@ -25,6 +32,12 @@ function AddCourseLectures() {
     const [unplayable, setUnplayable] = useState(false);
     const videoSrc = useObjectUrl(userInput.lecture);
     const [storage, setStorage] = useState(null);
+    const [source, setSource] = useState("file");
+    const [link, setLink] = useState("");
+    const [problem, setProblem] = useState(null); // what the preview's player reported, and for which video
+    const videoId = youTubeId(link);
+    const linkProblem = problem && problem.videoId === videoId ? youTubeProblem(problem.code) : null;
+    const fromYouTube = source === "youtube";
 
     useEffect(() => {
         let cancelled = false;
@@ -50,7 +63,7 @@ function AddCourseLectures() {
 
     function handleVideo(video) {
         if (video.size > MAX_VIDEO_MB * 1024 * 1024) {
-            toast.error(`Video phải nhỏ hơn ${MAX_VIDEO_MB} MB. Hãy nén hoặc xuất lại ở 720p rồi thử lại.`);
+            toast.error(`Video phải nhỏ hơn ${MAX_VIDEO_MB} MB. Hãy xuất lại ở 720p, hoặc đăng lên YouTube rồi dán link.`);
             return;
         }
         setUnplayable(false);
@@ -59,14 +72,20 @@ function AddCourseLectures() {
 
     async function onFormSubmit(event) {
         event.preventDefault();
-        if (!userInput.lecture || !userInput.title.trim() || !userInput.description.trim()) {
+        const { title, description, lecture } = userInput;
+        if (!title.trim() || !description.trim() || !(fromYouTube ? link.trim() : lecture)) {
             toast.error("Vui lòng điền đầy đủ thông tin");
+            return;
+        }
+        if (fromYouTube && (!videoId || linkProblem)) {
+            toast.error(linkProblem ?? "Link YouTube không hợp lệ");
             return;
         }
 
         setProgress(0);
+        const video = fromYouTube ? { youtubeUrl: link.trim() } : { lecture };
         const response = await dispatch(
-            addCourseLectures({ ...userInput, id: courseDetails._id, onProgress: setProgress })
+            addCourseLectures({ title, description, ...video, id: courseDetails._id, onProgress: setProgress })
         );
         setProgress(null);
 
@@ -101,52 +120,120 @@ function AddCourseLectures() {
                         className="h-32"
                     />
 
-                    {videoSrc && (
-                        <video
-                            muted
-                            src={videoSrc}
-                            onError={() => setUnplayable(true)}
-                            controls
-                            controlsList="nodownload nofullscreen"
-                            disablePictureInPicture
-                            className="aspect-video w-full rounded-box bg-black"
-                        />
-                    )}
-                    {unplayable && (
-                        <p role="alert" className="notice [--notice-colour:var(--color-warning)]">
-                            <span>
-                                Trình duyệt này không phát được video vừa chọn, nên học sinh cũng có thể không xem được.
-                                Hãy xuất lại dạng MP4 (H.264).
-                            </span>
-                        </p>
-                    )}
-                    {storage?.provider === "database" && (
-                        <p className="notice [--notice-colour:var(--color-warning)]">
-                            <span>
-                                Video đang được lưu trong cơ sở dữ liệu, chỉ đủ để chạy thử: mỗi tháng phát được{" "}
-                                {Math.round(storage.videoTraffic.limitBytes / 1024 ** 3)} GB
-                                {userInput.lecture &&
-                                    `, tức khoảng ${Math.floor(storage.videoTraffic.limitBytes / userInput.lecture.size).toLocaleString("vi-VN")} lượt xem video này`}
-                                . Trước khi cho cả lớp học, hãy cấu hình Cloudinary (miễn phí, xem README).
-                            </span>
-                        </p>
-                    )}
-                    <FileDrop label="Chọn video bài giảng" accept="video/mp4,video/webm,video/quicktime" onFile={handleVideo}>
-                        <span className="flex flex-col items-center gap-2 px-4 py-6 text-center">
-                            <BsCloudArrowUp className="size-8 text-primary" aria-hidden="true" />
-                            <span className="font-medium">
-                                {videoSrc ? "Chọn video khác" : "Kéo thả hoặc bấm để chọn video"}
-                            </span>
-                            <span className="text-sm text-base-content/70">MP4, WebM hoặc MOV, tối đa {MAX_VIDEO_MB} MB</span>
-                        </span>
-                    </FileDrop>
+                    <fieldset disabled={uploading}>
+                        <legend className="mb-1.5 text-sm font-medium">Video bài giảng</legend>
+                        <div className="join w-full">
+                            {SOURCES.map(([value, label]) => (
+                                <input
+                                    key={value}
+                                    type="radio"
+                                    name="source"
+                                    className="btn join-item flex-1"
+                                    aria-label={label}
+                                    checked={source === value}
+                                    onChange={() => setSource(value)}
+                                />
+                            ))}
+                        </div>
+                    </fieldset>
 
-                    {uploading && (
-                        <progress className="progress progress-primary w-full" value={progress} max="100" />
+                    {fromYouTube ? (
+                        <>
+                            <TextField
+                                label="Link YouTube"
+                                name="youtubeUrl"
+                                type="url"
+                                placeholder="https://www.youtube.com/watch?v=..."
+                                value={link}
+                                onChange={(event) => setLink(event.target.value)}
+                            />
+                            {link.trim() && !videoId && (
+                                <p role="alert" className="notice [--notice-colour:var(--color-warning)]">
+                                    <span>Chưa nhận ra link YouTube. Hãy sao chép link bằng nút Chia sẻ của video.</span>
+                                </p>
+                            )}
+                            {videoId && (
+                                <YouTubePlayer
+                                    key={videoId}
+                                    videoId={videoId}
+                                    title="Xem trước video YouTube"
+                                    onError={(code) => setProblem({ videoId, code })}
+                                />
+                            )}
+                            {linkProblem && (
+                                <p role="alert" className="notice [--notice-colour:var(--color-error)]">
+                                    <span>{linkProblem}</span>
+                                </p>
+                            )}
+                            <p className="text-sm text-base-content/70">
+                                Đặt video ở chế độ Công khai hoặc Không công khai và cho phép nhúng. Video phát từ
+                                YouTube nên không tốn dung lượng của web. Học sinh vẫn mở được video trên YouTube, còn
+                                câu hỏi dừng chỉ hiện khi xem trong web này.
+                            </p>
+                        </>
+                    ) : (
+                        <>
+                            {videoSrc && (
+                                <video
+                                    muted
+                                    src={videoSrc}
+                                    onError={() => setUnplayable(true)}
+                                    controls
+                                    controlsList="nodownload nofullscreen"
+                                    disablePictureInPicture
+                                    className="aspect-video w-full rounded-box bg-black"
+                                />
+                            )}
+                            {unplayable && (
+                                <p role="alert" className="notice [--notice-colour:var(--color-warning)]">
+                                    <span>
+                                        Trình duyệt này không phát được video vừa chọn, nên học sinh cũng có thể không
+                                        xem được. Hãy xuất lại dạng MP4 (H.264).
+                                    </span>
+                                </p>
+                            )}
+                            {storage?.provider === "database" && (
+                                <p className="notice [--notice-colour:var(--color-warning)]">
+                                    <span>
+                                        Video tải lên đang được lưu trong cơ sở dữ liệu, chỉ đủ để chạy thử: mỗi tháng
+                                        phát được {Math.round(storage.videoTraffic.limitBytes / 1024 ** 3)} GB
+                                        {userInput.lecture &&
+                                            `, tức khoảng ${Math.floor(storage.videoTraffic.limitBytes / userInput.lecture.size).toLocaleString("vi-VN")} lượt xem video này`}
+                                        . Trước khi cho cả lớp học, hãy dán link YouTube hoặc cấu hình Cloudinary (miễn
+                                        phí, xem README).
+                                    </span>
+                                </p>
+                            )}
+                            <FileDrop
+                                label="Chọn video bài giảng"
+                                accept="video/mp4,video/webm,video/quicktime"
+                                onFile={handleVideo}
+                            >
+                                <span className="flex flex-col items-center gap-2 px-4 py-6 text-center">
+                                    <BsCloudArrowUp className="size-8 text-primary" aria-hidden="true" />
+                                    <span className="font-medium">
+                                        {videoSrc ? "Chọn video khác" : "Kéo thả hoặc bấm để chọn video"}
+                                    </span>
+                                    <span className="text-sm text-base-content/70">
+                                        MP4, WebM hoặc MOV, tối đa {MAX_VIDEO_MB} MB
+                                    </span>
+                                </span>
+                            </FileDrop>
+                            {uploading && (
+                                <progress className="progress progress-primary w-full" value={progress} max="100" />
+                            )}
+                        </>
                     )}
+
                     <button type="submit" disabled={uploading} className="btn btn-primary btn-block">
                         {uploading && <span className="loading loading-spinner loading-sm" />}
-                        {uploading ? (progress < 100 ? `Đang tải lên ${progress}%` : "Đang xử lý...") : "Thêm bài giảng"}
+                        {!uploading
+                            ? "Thêm bài giảng"
+                            : fromYouTube
+                              ? "Đang thêm..."
+                              : progress < 100
+                                ? `Đang tải lên ${progress}%`
+                                : "Đang xử lý..."}
                     </button>
                 </form>
             </div>

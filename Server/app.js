@@ -58,8 +58,14 @@ export function createApp() {
             contentSecurityPolicy: {
                 directives: {
                     defaultSrc: ["'self'"],
-                    scriptSrc: ["'self'", 'https://accounts.google.com/gsi/client'],
-                    frameSrc: ["'self'", 'https://accounts.google.com/gsi/'],
+                    // YouTube lectures: its player API, and the player on the privacy-enhanced domain.
+                    scriptSrc: [
+                        "'self'",
+                        'https://accounts.google.com/gsi/client',
+                        'https://www.youtube.com/iframe_api',
+                        'https://www.youtube.com/s/player/',
+                    ],
+                    frameSrc: ["'self'", 'https://accounts.google.com/gsi/', 'https://www.youtube-nocookie.com'],
                     connectSrc: ["'self'", 'https://accounts.google.com/gsi/'],
                     styleSrc: ["'self'", "'unsafe-inline'", 'https://accounts.google.com/gsi/style'],
                     imgSrc: [

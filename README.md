@@ -7,6 +7,7 @@ Hệ thống quản lý học tập miễn phí, xây dựng bằng MERN, có đ
 - Đăng ký, đăng nhập bằng email và mật khẩu hoặc **đăng nhập Google** (Google Identity Services / OAuth 2.0)
 - Phân quyền **USER** (học viên) và **ADMIN** (quản trị viên), có **bảng quản trị** để cấp hoặc bỏ quyền quản trị và quản lý khóa học, bài giảng
 - Tự cấp quyền quản trị cho các email khai trong biến `ADMIN_EMAILS`
+- Bài giảng là video tải lên hoặc **link YouTube**, cả hai đều dừng được để hỏi học viên
 - Bảng quản trị còn có hộp tin nhắn liên hệ, nút tạo liên kết đặt lại mật khẩu cho học viên và mục tình trạng hệ thống
 - Danh mục khóa học có tìm kiếm (gõ không dấu cũng được), lọc theo danh mục và sắp xếp; mọi người dùng đã đăng nhập đều học miễn phí
 - Giao diện **sáng và tối**: theo cài đặt của thiết bị, đổi được bằng nút trên thanh điều hướng và được ghi nhớ
@@ -21,14 +22,23 @@ Hệ thống quản lý học tập miễn phí, xây dựng bằng MERN, có đ
 
 Web chạy được ngay chỉ với MongoDB. Cloudinary và email là tùy chọn.
 
+**Video YouTube.** Khi thêm bài giảng, chọn **Dán link YouTube**. Video phát thẳng từ YouTube nên không tốn dung lượng hay băng thông của web, và câu hỏi dừng video vẫn hoạt động. Cần biết:
+
+- Video để **Công khai** hoặc **Không công khai** và cho phép nhúng. Video **Riêng tư** không phát được.
+- Chỉ dùng video của mình hoặc video được phép dùng.
+- Học sinh có thể mở video trên YouTube và xem mà không bị dừng để hỏi.
+- YouTube có thể chèn quảng cáo. Chủ video xóa hoặc ẩn video thì bài giảng không phát được nữa.
+- Mạng chặn YouTube thì không xem được; web sẽ báo lỗi chứ không cho xem bỏ qua câu hỏi.
+- Nếu web dành cho trẻ em, Google yêu cầu [khai báo với YouTube](https://support.google.com/youtube/answer/171780).
+
 **Chưa cấu hình Cloudinary:** ảnh và video được lưu trong MongoDB, có hai giới hạn để web không bị đầy hay bị ngưng:
 
 - Tổng dung lượng tệp tối đa 350 MB (gói MongoDB miễn phí có 512 MB, còn phải chứa bài làm của học sinh).
 - Phát video tối đa 3 GB mỗi tháng. [Render miễn phí chỉ cho 5 GB băng thông mỗi tháng](https://render.com/pricing), vượt mà chưa gắn thẻ thì mọi dịch vụ bị tạm ngưng. Hết 3 GB thì video ngừng phát đến đầu tháng sau, phần còn lại vẫn chạy.
 
-3 GB chỉ bằng khoảng 60 lượt xem một video 50 MB, **đủ để giáo viên chạy thử, không đủ cho một lớp**.
+3 GB chỉ bằng khoảng 60 lượt xem một video 50 MB, **đủ để giáo viên chạy thử, không đủ cho một lớp**. Cho cả lớp thì dùng link YouTube hoặc Cloudinary.
 
-**Cấu hình Cloudinary** (nên làm trước khi cho lớp học): video khi đó được phát thẳng từ Cloudinary, không tốn băng thông Render. [Gói miễn phí có 25 credit mỗi tháng, không cần thẻ](https://cloudinary.com/documentation/billing_and_plans) (1 credit là 1 GB lưu trữ hoặc 1 GB phát video).
+**Cấu hình Cloudinary** (nên làm trước khi cho lớp xem video tải lên): video khi đó được phát thẳng từ Cloudinary, không tốn băng thông Render. [Gói miễn phí có 25 credit mỗi tháng, không cần thẻ](https://cloudinary.com/documentation/billing_and_plans) (1 credit là 1 GB lưu trữ hoặc 1 GB phát video).
 
 1. Người lớn tạo tài khoản tại cloudinary.com.
 2. Xem **Cloud name** trên **Dashboard**; mở **Settings** → **API Keys** để sao chép **API Key** và **API Secret**.
@@ -83,7 +93,7 @@ Chưa có hai biến này thì web vẫn chạy, mỗi câu hỏi chỉ nhận m
 
 ## Trước khi cho học sinh dùng
 
-1. **Cloudinary.** Cấu hình trước khi soạn bài thật (xem mục [Ảnh, video và email](#ảnh-video-và-email)).
+1. **Nơi để video.** Dùng link YouTube, hoặc cấu hình Cloudinary trước khi soạn bài thật (xem mục [Ảnh, video và email](#ảnh-video-và-email)).
 2. **Danh sách lớp.** Ở trang bài giảng của khóa học, bấm **Danh sách lớp** và dán danh sách, mỗi dòng một email hoặc họ tên kèm email. Bật **Chỉ học sinh trong danh sách được xem** để người ngoài lớp không mở được bài giảng. Học viên tự đăng ký (hoặc đăng nhập Google) bằng đúng email đó.
    - Đăng ký bằng mật khẩu không xác minh email, nên người biết email của bạn cùng lớp có thể đăng ký trước. Kiểm tra cột **Tài khoản** nếu nghi ngờ.
    - Giới hạn này áp dụng trong web; ai có đường dẫn trực tiếp của tệp video (ở Cloudinary hay trong MongoDB) vẫn mở được.

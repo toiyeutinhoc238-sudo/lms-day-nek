@@ -36,7 +36,7 @@ async function upload(filePath, kind, options = {}) {
 
 /**
  * @media - File storage: Cloudinary when it is configured, otherwise the database.
- * A file's public_id says where it is: `db:<id>` for the database.
+ * A file's public_id says where it is: `db:<id>` for the database, `yt:<id>` for a video on YouTube.
  */
 const media = {
     uploadAvatar: (filePath) =>
@@ -46,7 +46,8 @@ const media = {
     uploadVideo: (filePath) => upload(filePath, 'video', { resource_type: 'video', timeout: 10 * 60_000 }),
     // Best effort: a failed clean-up must not fail the request that triggered it.
     async destroy(publicId, resourceType = 'image') {
-        if (!publicId) return;
+        // A YouTube video is not ours to delete.
+        if (!publicId || publicId.startsWith('yt:')) return;
         try {
             if (publicId.startsWith('db:')) await fileStore.remove(publicId.slice(3));
             else if (cloudinaryConfigured()) {

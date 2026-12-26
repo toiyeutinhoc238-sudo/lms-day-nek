@@ -17,7 +17,9 @@ export const getCourseLectures = createAsyncThunk("lecture/get", (courseId, thun
 
 export const addCourseLectures = createAsyncThunk("lecture/add", (data, thunkApi) => {
     const formData = new FormData();
-    formData.append("lecture", data.lecture);
+    // Either a file to upload, or the address of a video that stays on YouTube.
+    if (data.youtubeUrl) formData.append("youtubeUrl", data.youtubeUrl);
+    else formData.append("lecture", data.lecture);
     formData.append("title", data.title);
     formData.append("description", data.description);
 

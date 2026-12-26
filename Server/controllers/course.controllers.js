@@ -4,6 +4,7 @@ import LessonStop from '../models/lessonStop.model.js';
 import media from '../services/media.js';
 import AppError from '../utils/error.util.js';
 import { requireStrings } from '../utils/validate.js';
+import { youTubeId, youTubeLecture } from '../utils/youtube.js';
 
 // The only fields a client may set; lectures and counters are managed by the server.
 const COURSE_FIELDS = ['title', 'description', 'category', 'createdBy'];
@@ -125,16 +126,21 @@ export const removeCourse = async (req, res) => {
 
 /**
  * @ADD_LECTURE
- * Adds a lecture to a course and uploads video to Cloudinary.
+ * Adds a lecture to a course: an uploaded video, or the address of one on YouTube.
  */
 export const addLectureToCourseById = async (req, res) => {
     const { title, description } = requireStrings(req.body, ['title', 'description']);
-    if (!req.file) {
-        throw new AppError('Vui lòng chọn video bài giảng', 400);
+    const link = typeof req.body.youtubeUrl === 'string' ? req.body.youtubeUrl.trim() : '';
+    if (Boolean(req.file) === Boolean(link)) {
+        throw new AppError('Vui lòng chọn một video để tải lên, hoặc dán link YouTube', 400);
+    }
+    const youtube = link && youTubeId(link);
+    if (link && !youtube) {
+        throw new AppError('Link YouTube không hợp lệ', 400);
     }
     await findCourse(req.params.id, '_id'); // do not upload for a course that does not exist
 
-    const video = await media.uploadVideo(req.file.path);
+    const video = youtube ? youTubeLecture(youtube) : await media.uploadVideo(req.file.path);
 
     // Atomic, so two uploads finishing at the same time cannot overwrite each other.
     const course = await Course.findByIdAndUpdate(

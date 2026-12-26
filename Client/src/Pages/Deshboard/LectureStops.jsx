@@ -7,11 +7,13 @@ import { TextAreaField, TextField } from "../../Compontents/FormFields";
 import PageHeader from "../../Compontents/PageHeader";
 import PageLoader from "../../Compontents/PageLoader";
 import { EmptyState, ErrorState } from "../../Compontents/States";
+import YouTubePlayer from "../../Compontents/YouTubePlayer";
 import { errorMessage } from "../../Helpers/apiRequest";
 import axiosInstance from "../../Helpers/axiosinstance";
 import { formatTime, parseTime } from "../../Helpers/time";
 import { useConfirm } from "../../Helpers/useConfirm";
 import { usePageTitle } from "../../Helpers/usePageTitle";
+import { youTubeId } from "../../Helpers/youtube";
 
 const EMPTY_FORM = {
     title: "",
@@ -72,6 +74,8 @@ function LectureStops() {
     }, [url, attempt, courseId, lecture]);
 
     if (!courseId || !lecture) return <Navigate to="/courses" replace />;
+
+    const youtube = youTubeId(lecture.lecture?.secure_url);
 
     function handleChange({ target: { name, value, type, checked } }) {
         setForm((current) => ({ ...current, [name]: type === "checkbox" ? checked : value }));
@@ -238,16 +242,20 @@ function LectureStops() {
             <div className="grid items-start gap-6 lg:grid-cols-2">
                 <div className="space-y-4">
                     <div className="surface overflow-hidden lg:sticky lg:top-24">
-                        <video
-                            ref={videoRef}
-                            src={lecture.lecture?.secure_url}
-                            className="aspect-video w-full bg-black"
-                            preload="metadata"
-                            controls
-                            playsInline
-                            disablePictureInPicture
-                            controlsList="nodownload"
-                        />
+                        {youtube ? (
+                            <YouTubePlayer ref={videoRef} videoId={youtube} title={lecture.title} />
+                        ) : (
+                            <video
+                                ref={videoRef}
+                                src={lecture.lecture?.secure_url}
+                                className="aspect-video w-full bg-black"
+                                preload="metadata"
+                                controls
+                                playsInline
+                                disablePictureInPicture
+                                controlsList="nodownload"
+                            />
+                        )}
                     </div>
                     {renderStops()}
                 </div>
