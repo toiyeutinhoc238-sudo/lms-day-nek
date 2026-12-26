@@ -1,4 +1,5 @@
 import Course from '../models/course.model.js';
+import LessonStop from '../models/lessonStop.model.js';
 import media from '../services/media.js';
 import AppError from '../utils/error.util.js';
 import { requireStrings } from '../utils/validate.js';
@@ -108,6 +109,7 @@ export const removeCourse = async (req, res) => {
         throw new AppError('Không tìm thấy khóa học', 404);
     }
 
+    await LessonStop.deleteMany({ course: course._id });
     await Promise.all([
         media.destroy(course.thumbnail?.public_id),
         ...course.lectures.map((item) => media.destroy(item.lecture?.public_id, 'video')),
@@ -168,6 +170,7 @@ export const removeLecture = async (req, res) => {
         { _id: courseId, 'lectures._id': lectureId },
         { $pull: { lectures: { _id: lectureId } }, $inc: { numberOfLectures: -1 } }
     );
+    await LessonStop.deleteMany({ course: courseId, lectureId });
     await media.destroy(lecture.lecture?.public_id, 'video');
 
     res.status(200).json({

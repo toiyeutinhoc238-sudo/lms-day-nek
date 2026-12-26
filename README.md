@@ -16,6 +16,18 @@ Hệ thống quản lý học tập miễn phí, xây dựng bằng MERN, có đ
 
 **Trình duyệt hỗ trợ:** Chrome và Edge 111 trở lên, Firefox 128 trở lên, Safari 16.4 trở lên.
 
+## Câu hỏi trong video
+
+Video bài giảng có thể tự dừng để hỏi học viên. Chưa có AI chấm: câu trả lời được lưu lại nguyên văn.
+
+**Giáo viên (ADMIN):** mở bài giảng, bấm **Soạn điểm dừng và câu hỏi**. Phát video đến chỗ muốn hỏi, bấm **Lấy thời điểm đang xem**, nhập tiêu đề và câu hỏi. Các ô mục tiêu, tiêu chí đạt và cách gợi ý được lưu sẵn cho chatbot sau này, học viên không nhìn thấy. Khi xem thử, video vẫn dừng nhưng tua tự do và không lưu gì.
+
+**Học viên:** video dừng ở mỗi câu hỏi và không tua qua được cho đến khi gửi câu trả lời. Câu trả lời đầu tiên được giữ, kèm giờ mở câu hỏi và giờ trả lời.
+
+- Trang để giáo viên đọc câu trả lời chưa có. Dữ liệu nằm trong bộ sưu tập `stopprogresses` của MongoDB.
+- Xóa điểm dừng, bài giảng hay khóa học không xóa câu trả lời đã gửi.
+- Việc chặn tua chỉ ở trên trình duyệt: người rành kỹ thuật vẫn có thể mở thẳng tệp video.
+
 ## Chạy thử nhanh
 
 Cần Node.js 22.22 trở lên (khuyên dùng bản 24, ghi trong `.node-version`).

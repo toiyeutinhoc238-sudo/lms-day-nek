@@ -17,6 +17,8 @@ const FIELD_LABELS = {
     createdBy: 'tên giảng viên',
     credential: 'thông tin đăng nhập Google',
     role: 'vai trò',
+    question: 'câu hỏi',
+    answer: 'câu trả lời',
 };
 
 /**

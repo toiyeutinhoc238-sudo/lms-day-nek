@@ -9,11 +9,14 @@ import {
     removeLecture,
     updateCourse,
 } from '../controllers/course.controllers.js';
+import { answerStop, createStop, listStops, openStop, removeStop, updateStop } from '../controllers/stop.controllers.js';
 import { authorizedRoles, isLoggedIn } from '../middlewares/auth.middlewares.js';
 import { uploadImage, uploadVideo } from '../middlewares/multer.middleware.js';
 
 const router = Router();
 const adminOnly = [isLoggedIn, authorizedRoles('ADMIN')];
+// Teachers preview lectures without leaving records among the students' answers.
+const studentOnly = [isLoggedIn, authorizedRoles('USER')];
 
 /**
  * @route GET, POST /course
@@ -40,5 +43,20 @@ router.route('/:id')
  */
 router.route('/:courseId/lectures/:lectureId')
     .delete(adminOnly, removeLecture);
+
+/**
+ * @route /course/:courseId/lectures/:lectureId/stops
+ * @description Points where the video stops to ask a question. Teachers manage them; students answer.
+ */
+router.route('/:courseId/lectures/:lectureId/stops')
+    .get(isLoggedIn, listStops)
+    .post(adminOnly, createStop);
+
+router.route('/:courseId/lectures/:lectureId/stops/:stopId')
+    .put(adminOnly, updateStop)
+    .delete(adminOnly, removeStop);
+
+router.post('/:courseId/lectures/:lectureId/stops/:stopId/open', studentOnly, openStop);
+router.put('/:courseId/lectures/:lectureId/stops/:stopId/answer', studentOnly, answerStop);
 
 export default router;

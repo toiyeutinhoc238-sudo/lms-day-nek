@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
-import { BsArrowLeft, BsArrowRight, BsCameraVideoOff, BsPlusLg, BsTrash } from "react-icons/bs";
+import { BsArrowLeft, BsArrowRight, BsCameraVideoOff, BsPlusLg, BsQuestionCircle, BsTrash } from "react-icons/bs";
 import { useDispatch, useSelector } from "react-redux";
 import { Link, Navigate, useLocation, useNavigate } from "react-router";
 
+import InteractiveVideo from "../../Compontents/InteractiveVideo";
 import PageHeader from "../../Compontents/PageHeader";
 import PageLoader from "../../Compontents/PageLoader";
 import { EmptyState } from "../../Compontents/States";
@@ -76,15 +77,12 @@ function Displaylectures() {
         return (
             <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
                 <div className="surface overflow-hidden">
-                    <video
-                        key={current.lecture?.secure_url}
+                    <InteractiveVideo
+                        key={current._id}
                         src={current.lecture?.secure_url}
-                        className="aspect-video w-full bg-black"
-                        preload="metadata"
-                        controls
-                        playsInline
-                        disablePictureInPicture
-                        controlsList="nodownload"
+                        courseId={courseId}
+                        lectureId={current._id}
+                        isAdmin={isAdmin}
                     />
                     <div className="space-y-3 p-5">
                         <p className="text-sm font-medium text-primary">
@@ -92,6 +90,15 @@ function Displaylectures() {
                         </p>
                         <h2 className="text-xl font-semibold break-words">{current.title}</h2>
                         <p className="whitespace-pre-line break-words text-base-content/75">{current.description}</p>
+                        {isAdmin && (
+                            <Link
+                                to="/course/stops"
+                                state={{ course: state, lecture: current }}
+                                className="btn btn-sm border-base-300 bg-base-100"
+                            >
+                                <BsQuestionCircle aria-hidden="true" /> Soạn điểm dừng và câu hỏi
+                            </Link>
+                        )}
                         <div className="flex justify-between gap-2 pt-2">
                             <button
                                 type="button"
