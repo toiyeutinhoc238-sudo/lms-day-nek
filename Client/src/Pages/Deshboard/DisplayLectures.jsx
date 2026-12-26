@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { BsArrowLeft, BsArrowRight, BsCameraVideoOff, BsPlusLg, BsQuestionCircle, BsTrash } from "react-icons/bs";
+import { BsArrowLeft, BsArrowRight, BsCameraVideoOff, BsPeople, BsPlusLg, BsQuestionCircle, BsTrash } from "react-icons/bs";
 import { useDispatch, useSelector } from "react-redux";
 import { Link, Navigate, useLocation, useNavigate } from "react-router";
 
@@ -91,13 +91,22 @@ function Displaylectures() {
                         <h2 className="text-xl font-semibold break-words">{current.title}</h2>
                         <p className="whitespace-pre-line break-words text-base-content/75">{current.description}</p>
                         {isAdmin && (
-                            <Link
-                                to="/course/stops"
-                                state={{ course: state, lecture: current }}
-                                className="btn btn-sm border-base-300 bg-base-100"
-                            >
-                                <BsQuestionCircle aria-hidden="true" /> Soạn điểm dừng và câu hỏi
-                            </Link>
+                            <div className="flex flex-wrap gap-2">
+                                <Link
+                                    to="/course/stops"
+                                    state={{ course: state, lecture: current }}
+                                    className="btn btn-sm border-base-300 bg-base-100"
+                                >
+                                    <BsQuestionCircle aria-hidden="true" /> Soạn điểm dừng và câu hỏi
+                                </Link>
+                                <Link
+                                    to="/course/results"
+                                    state={{ course: state, lecture: current }}
+                                    className="btn btn-sm border-base-300 bg-base-100"
+                                >
+                                    <BsPeople aria-hidden="true" /> Xem câu trả lời của học sinh
+                                </Link>
+                            </div>
                         )}
                         <div className="flex justify-between gap-2 pt-2">
                             <button

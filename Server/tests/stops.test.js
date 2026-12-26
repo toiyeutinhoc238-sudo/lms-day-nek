@@ -132,6 +132,26 @@ describe('stop points', () => {
         assert.equal(await StopProgress.countDocuments(), total);
     });
 
+    it('shows a teacher, and only a teacher, what each student did', async () => {
+        const url = base.replace(/stops$/, 'results');
+        assert.equal((await server.client().get(url)).status, 401);
+        assert.equal((await student.get(url)).status, 403);
+
+        const { status, body } = await admin.get(url);
+        assert.equal(status, 200);
+        assert.deepEqual(body.stops.map((item) => item.title), ['First stop', 'Second stop']);
+        assert.deepEqual(body.students.map((item) => item.email), ['student@client.test']);
+        assert.equal(body.records.length, 2);
+        assert.ok(!JSON.stringify(body).includes('SECRET'));
+        assert.ok(!JSON.stringify(body).includes('password'));
+
+        const answered = body.records.find((item) => item.stop === first._id);
+        assert.equal(answered.answer, '24');
+        assert.equal(answered.student, student.userId);
+        assert.ok(answered.openedAt && answered.answeredAt);
+        assert.equal(body.records.find((item) => item.stop === second._id).openedAt, null);
+    });
+
     it('edits and deletes a stop, keeping what students wrote', async () => {
         const updated = await admin.put(`${base}/${first._id}`, {
             json: stop({ question: 'New wording?', reviewFromSec: null }),
@@ -146,6 +166,11 @@ describe('stop points', () => {
 
         const record = await StopProgress.findOne({ user: student.userId, stop: first._id }).lean();
         assert.equal(record.question, 'How many ways are there?');
+
+        const results = await admin.get(base.replace(/stops$/, 'results'));
+        const removed = results.body.stops.find((item) => item._id === first._id);
+        assert.deepEqual([removed.removed, removed.question], [true, 'How many ways are there?']);
+        assert.equal(results.body.records.length, 2);
     });
 
     it('answers 404 for a lecture that is not in the course, and drops stops with their lecture', async () => {

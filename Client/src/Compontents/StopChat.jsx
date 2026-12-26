@@ -137,7 +137,7 @@ function StopChat({ url, stop, isAdmin, draft, onDraft, onAnswered, onContinue, 
             )}
 
             {verdict && (
-                <p className={`alert alert-soft text-sm ${verdict.passed ? "alert-success" : "alert-warning"}`}>
+                <p className={`notice ${verdict.passed ? "[--notice-colour:var(--color-success)]" : "[--notice-colour:var(--color-warning)]"}`}>
                     <span>
                         <strong>Bộ chấm: {verdict.passed ? "đạt" : "chưa đạt"}.</strong> {verdict.reason} (dùng{" "}
                         {verdict.usage.promptTokens + verdict.usage.completionTokens} token)
@@ -146,7 +146,7 @@ function StopChat({ url, stop, isAdmin, draft, onDraft, onAnswered, onContinue, 
             )}
 
             {aiError && (
-                <div role="alert" className="alert alert-soft alert-error text-sm">
+                <div role="alert" className="notice [--notice-colour:var(--color-error)]">
                     <span>
                         {isAdmin ? aiError : "Trợ lý AI đang không dùng được. Em thử gửi lại, hoặc xem tiếp để thầy cô xem sau."}
                     </span>

@@ -16,6 +16,7 @@ const Denied = lazy(() => import("./Pages/Denied.jsx"));
 const AddCourseLectures = lazy(() => import("./Pages/Deshboard/AddLectures.jsx"));
 const AdminDeshboard = lazy(() => import("./Pages/Deshboard/AdminDeshboard.jsx"));
 const Displaylectures = lazy(() => import("./Pages/Deshboard/DisplayLectures.jsx"));
+const LectureResults = lazy(() => import("./Pages/Deshboard/LectureResults.jsx"));
 const LectureStops = lazy(() => import("./Pages/Deshboard/LectureStops.jsx"));
 const Login = lazy(() => import("./Pages/Login.jsx"));
 const NotFound = lazy(() => import("./Pages/NotFound.jsx"));
@@ -57,6 +58,7 @@ function App() {
                         <Route path="/course/edit" element={<EditCourse />} />
                         <Route path="/course/addlecture" element={<AddCourseLectures />} />
                         <Route path="/course/stops" element={<LectureStops />} />
+                        <Route path="/course/results" element={<LectureResults />} />
                         <Route path="/admin/deshboard" element={<AdminDeshboard />} />
                     </Route>
 

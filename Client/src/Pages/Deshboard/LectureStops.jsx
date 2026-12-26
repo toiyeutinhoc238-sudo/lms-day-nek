@@ -288,7 +288,7 @@ function LectureStops() {
                             Dùng chatbot để chấm và gợi ý ở điểm này
                         </label>
                         {load.status === "ready" && !load.aiReady && (
-                            <p role="status" className="alert alert-soft alert-warning text-sm">
+                            <p role="status" className="notice [--notice-colour:var(--color-warning)]">
                                 Máy chủ chưa cấu hình dịch vụ AI, nên hiện học sinh chỉ gửi một câu trả lời.
                             </p>
                         )}

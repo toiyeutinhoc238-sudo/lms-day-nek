@@ -123,6 +123,64 @@ export const removeStop = async (req, res) => {
 };
 
 /**
+ * @LIST_RESULTS
+ * What students did in one lecture, for the teacher. Only what was recorded: a time that was never
+ * measured stays empty.
+ */
+export const listResults = async (req, res) => {
+    await requireLecture(req.params);
+    const { courseId, lectureId } = req.params;
+
+    const [stops, records] = await Promise.all([
+        LessonStop.find({ course: courseId, lectureId }, 'timeSec title question')
+            .sort({ timeSec: 1, createdAt: 1 })
+            .lean(),
+        StopProgress.find({ course: courseId, lectureId }).populate('user', 'fullName email').sort({ createdAt: 1 }).lean(),
+    ]);
+
+    const columns = new Map(stops.map((stop) => [String(stop._id), stop]));
+    const students = new Map();
+    const results = records.map((record) => {
+        const stopId = String(record.stop);
+        // Answers to a stop that has since been deleted are still the students' answers.
+        if (!columns.has(stopId)) {
+            columns.set(stopId, { _id: stopId, timeSec: null, title: 'Điểm dừng đã xóa', question: '', removed: true });
+        }
+        const column = columns.get(stopId);
+        if (column.removed && record.question) column.question = record.question;
+
+        const userId = String(record.user?._id ?? record._id);
+        students.set(userId, {
+            _id: userId,
+            fullName: record.user?.fullName ?? 'Tài khoản đã xóa',
+            email: record.user?.email ?? '',
+        });
+
+        return {
+            student: userId,
+            stop: stopId,
+            outcome: record.outcome ?? null,
+            openedAt: record.openedAt,
+            answeredAt: record.answeredAt,
+            question: record.question ?? '',
+            answer: record.answer ?? '',
+            messages: conversation(record),
+            model: record.model ?? '',
+            promptTokens: record.promptTokens ?? 0,
+            completionTokens: record.completionTokens ?? 0,
+        };
+    });
+
+    res.status(200).json({
+        success: true,
+        message: 'Đã tải kết quả',
+        stops: [...columns.values()],
+        students: [...students.values()],
+        records: results,
+    });
+};
+
+/**
  * @OPEN_STOP
  * The video reached the question. Only the first time counts.
  */

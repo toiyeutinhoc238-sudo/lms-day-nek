@@ -13,6 +13,7 @@ import {
     answerStop,
     chatStop,
     createStop,
+    listResults,
     listStops,
     openStop,
     removeStop,
@@ -62,6 +63,8 @@ router.route('/:courseId/lectures/:lectureId')
 router.route('/:courseId/lectures/:lectureId/stops')
     .get(isLoggedIn, listStops)
     .post(adminOnly, createStop);
+
+router.get('/:courseId/lectures/:lectureId/results', adminOnly, listResults);
 
 router.route('/:courseId/lectures/:lectureId/stops/:stopId')
     .put(adminOnly, updateStop)

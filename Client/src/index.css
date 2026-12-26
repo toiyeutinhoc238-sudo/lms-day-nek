@@ -157,6 +157,20 @@
         mask-image: radial-gradient(ellipse at center, black 20%, transparent 72%);
     }
 
+    /* A tinted message box. The text keeps the normal colour, so it stays readable in both themes. */
+    .notice {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        border: var(--border) solid var(--notice-colour);
+        border-radius: var(--radius-box);
+        background-color: color-mix(in oklab, var(--notice-colour) 12%, transparent);
+        padding: 0.75rem 1rem;
+        font-size: 0.875rem;
+    }
+
     /* Google's button is a frame from another site; on a dark page it would get a white box behind it. */
     .google-button iframe {
         color-scheme: light;

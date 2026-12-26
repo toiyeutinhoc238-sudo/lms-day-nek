@@ -28,7 +28,12 @@ Video bài giảng có thể tự dừng để hỏi học viên. Mỗi câu h�
 - hết số lượt tối đa (đánh dấu `needs_help`), hoặc
 - dịch vụ AI đang lỗi và học viên chọn xem tiếp (đánh dấu `ungraded`).
 
-- Trang để giáo viên đọc câu trả lời chưa có. Dữ liệu nằm trong bộ sưu tập `stopprogresses` của MongoDB.
+**Xem kết quả:** ở bài giảng, bấm **Xem câu trả lời của học sinh**. Trang có tổng hợp từng điểm dừng, bảng từng học sinh, hội thoại đầy đủ và nút **Tải CSV**.
+
+- Tên và email được che cho đến khi bật **Hiện tên học sinh**, để chiếu trên lớp được. File CSV theo đúng chế độ đang chọn. Tên học sinh tự viết trong câu trả lời thì không che được.
+- Chỉ liệt kê học viên đã mở ít nhất một câu hỏi: web chưa có danh sách lớp.
+- Thời gian tính từ lúc mở câu hỏi đến lúc xong, gồm cả lúc ngồi nghĩ hay rời máy. Không ghi được thì để trống.
+- File CSV mở được bằng Google Sheets. Nếu Excel dồn hết vào một cột, dùng **Dữ liệu → Từ văn bản/CSV** và chọn dấu phẩy.
 - Xóa điểm dừng, bài giảng hay khóa học không xóa câu trả lời và hội thoại đã lưu.
 - Việc chặn tua chỉ ở trên trình duyệt: người rành kỹ thuật vẫn có thể mở thẳng tệp video.
 
