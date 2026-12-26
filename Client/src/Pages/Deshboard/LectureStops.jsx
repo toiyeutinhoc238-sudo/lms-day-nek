@@ -21,6 +21,8 @@ const EMPTY_FORM = {
     learningGoal: "",
     passCriteria: "",
     hints: "",
+    useChatbot: false,
+    maxTurns: "6",
 };
 
 const toForm = (stop) => ({
@@ -28,6 +30,8 @@ const toForm = (stop) => ({
     ...Object.fromEntries(
         ["title", "question", "learningGoal", "passCriteria", "hints"].map((field) => [field, stop[field] ?? ""])
     ),
+    useChatbot: Boolean(stop.useChatbot),
+    maxTurns: String(stop.maxTurns ?? 6),
     time: formatTime(stop.timeSec),
     reviewFrom: stop.reviewFromSec === null ? "" : formatTime(stop.reviewFromSec),
 });
@@ -56,7 +60,7 @@ function LectureStops() {
         axiosInstance
             .get(url)
             .then(({ data }) => {
-                if (!cancelled) setLoad({ status: "ready", stops: data.stops });
+                if (!cancelled) setLoad({ status: "ready", stops: data.stops, aiReady: data.aiReady });
             })
             .catch((failure) => {
                 if (cancelled) return;
@@ -69,8 +73,8 @@ function LectureStops() {
 
     if (!courseId || !lecture) return <Navigate to="/courses" replace />;
 
-    function handleChange({ target: { name, value } }) {
-        setForm((current) => ({ ...current, [name]: value }));
+    function handleChange({ target: { name, value, type, checked } }) {
+        setForm((current) => ({ ...current, [name]: type === "checkbox" ? checked : value }));
     }
 
     function fillFromVideo(field) {
@@ -111,8 +115,18 @@ function LectureStops() {
             return;
         }
 
-        const { title, question, learningGoal, passCriteria, hints } = form;
-        const stop = { title, question, learningGoal, passCriteria, hints, timeSec, reviewFromSec };
+        const maxTurns = Number(form.maxTurns);
+        if (form.useChatbot && !form.passCriteria.trim()) {
+            toast.error("Chatbot cần có tiêu chí đạt để chấm");
+            return;
+        }
+        if (!Number.isInteger(maxTurns) || maxTurns < 1 || maxTurns > 20) {
+            toast.error("Số lượt tối đa phải từ 1 đến 20");
+            return;
+        }
+
+        const { title, question, learningGoal, passCriteria, hints, useChatbot } = form;
+        const stop = { title, question, learningGoal, passCriteria, hints, useChatbot, maxTurns, timeSec, reviewFromSec };
         setSaving(true);
         try {
             const { data } = editingId
@@ -169,6 +183,7 @@ function LectureStops() {
                         </span>
                         <div className="min-w-0 flex-1">
                             <p className="font-semibold break-words">{stop.title}</p>
+                            {stop.useChatbot && <span className="badge badge-sm badge-secondary badge-soft">Chatbot AI</span>}
                             <p className="mt-1 whitespace-pre-line break-words text-sm text-base-content/75">
                                 {stop.question}
                             </p>
@@ -261,10 +276,34 @@ function LectureStops() {
                     />
 
                     <fieldset className="space-y-4 rounded-box border border-base-300 p-4">
-                        <legend className="px-2 text-sm font-semibold">Dành cho chatbot (giai đoạn 2)</legend>
+                        <legend className="px-2 text-sm font-semibold">Chatbot AI</legend>
+                        <label className="flex items-start gap-3 text-sm font-medium">
+                            <input
+                                type="checkbox"
+                                name="useChatbot"
+                                className="checkbox checkbox-primary checkbox-sm"
+                                checked={form.useChatbot}
+                                onChange={handleChange}
+                            />
+                            Dùng chatbot để chấm và gợi ý ở điểm này
+                        </label>
+                        {load.status === "ready" && !load.aiReady && (
+                            <p role="status" className="alert alert-soft alert-warning text-sm">
+                                Máy chủ chưa cấu hình dịch vụ AI, nên hiện học sinh chỉ gửi một câu trả lời.
+                            </p>
+                        )}
                         <p className="text-sm text-base-content/70">
-                            Học sinh không nhìn thấy phần này. Hiện được lưu lại, chưa dùng để chấm.
+                            Học sinh không nhìn thấy các ô bên dưới. Lưu xong, mở bài giảng để thử chatbot.
                         </p>
+                        <TextField
+                            label="Số lượt tối đa trước khi cho qua"
+                            name="maxTurns"
+                            type="number"
+                            min={1}
+                            max={20}
+                            value={form.maxTurns}
+                            onChange={handleChange}
+                        />
                         <TextAreaField
                             label="Mục tiêu học tập"
                             name="learningGoal"

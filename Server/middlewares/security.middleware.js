@@ -34,3 +34,9 @@ export const authLimiter = limiter({ windowMs: 15 * MINUTE, limit: 20, skipSucce
 // Both of these send email, so every request counts.
 export const passwordResetLimiter = limiter({ windowMs: 60 * MINUTE, limit: 5 });
 export const contactLimiter = limiter({ windowMs: 60 * MINUTE, limit: 5 });
+// Per account, not per address: a whole class can share one Wi-Fi. They protect the AI allowance.
+const byAccount = { keyGenerator: (req) => req.user.id };
+export const chatLimiters = [
+    limiter({ ...byAccount, windowMs: MINUTE, limit: 10 }),
+    limiter({ ...byAccount, windowMs: 24 * 60 * MINUTE, limit: 100 }),
+];

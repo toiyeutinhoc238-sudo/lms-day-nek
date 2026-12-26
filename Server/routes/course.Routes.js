@@ -9,9 +9,20 @@ import {
     removeLecture,
     updateCourse,
 } from '../controllers/course.controllers.js';
-import { answerStop, createStop, listStops, openStop, removeStop, updateStop } from '../controllers/stop.controllers.js';
+import {
+    answerStop,
+    chatStop,
+    createStop,
+    listStops,
+    openStop,
+    removeStop,
+    skipStop,
+    tryStop,
+    updateStop,
+} from '../controllers/stop.controllers.js';
 import { authorizedRoles, isLoggedIn } from '../middlewares/auth.middlewares.js';
 import { uploadImage, uploadVideo } from '../middlewares/multer.middleware.js';
+import { chatLimiters } from '../middlewares/security.middleware.js';
 
 const router = Router();
 const adminOnly = [isLoggedIn, authorizedRoles('ADMIN')];
@@ -58,5 +69,8 @@ router.route('/:courseId/lectures/:lectureId/stops/:stopId')
 
 router.post('/:courseId/lectures/:lectureId/stops/:stopId/open', studentOnly, openStop);
 router.put('/:courseId/lectures/:lectureId/stops/:stopId/answer', studentOnly, answerStop);
+router.post('/:courseId/lectures/:lectureId/stops/:stopId/chat', studentOnly, chatLimiters, chatStop);
+router.post('/:courseId/lectures/:lectureId/stops/:stopId/skip', studentOnly, skipStop);
+router.post('/:courseId/lectures/:lectureId/stops/:stopId/try', adminOnly, chatLimiters, tryStop);
 
 export default router;

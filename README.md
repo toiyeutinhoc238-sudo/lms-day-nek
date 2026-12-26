@@ -18,15 +18,33 @@ Hệ thống quản lý học tập miễn phí, xây dựng bằng MERN, có đ
 
 ## Câu hỏi trong video
 
-Video bài giảng có thể tự dừng để hỏi học viên. Chưa có AI chấm: câu trả lời được lưu lại nguyên văn.
+Video bài giảng có thể tự dừng để hỏi học viên. Mỗi câu hỏi nhận một câu trả lời được lưu nguyên văn, hoặc do chatbot AI chấm và gợi ý.
 
-**Giáo viên (ADMIN):** mở bài giảng, bấm **Soạn điểm dừng và câu hỏi**. Phát video đến chỗ muốn hỏi, bấm **Lấy thời điểm đang xem**, nhập tiêu đề và câu hỏi. Các ô mục tiêu, tiêu chí đạt và cách gợi ý được lưu sẵn cho chatbot sau này, học viên không nhìn thấy. Khi xem thử, video vẫn dừng nhưng tua tự do và không lưu gì.
+**Giáo viên (ADMIN):** mở bài giảng, bấm **Soạn điểm dừng và câu hỏi**. Phát video đến chỗ muốn hỏi, bấm **Lấy thời điểm đang xem**, nhập tiêu đề và câu hỏi. Muốn dùng chatbot thì đánh dấu **Dùng chatbot**, nhập **Tiêu chí đạt** (bắt buộc), cách gợi ý và số lượt tối đa; học viên không nhìn thấy các ô này. Mở bài giảng để thử: video vẫn dừng nhưng tua tự do, không lưu gì, và bạn thấy bộ chấm đánh giá ra sao.
 
-**Học viên:** video dừng ở mỗi câu hỏi và không tua qua được cho đến khi gửi câu trả lời. Câu trả lời đầu tiên được giữ, kèm giờ mở câu hỏi và giờ trả lời.
+**Học viên:** video dừng ở mỗi câu hỏi và không tua qua được cho đến khi hoàn thành. Câu trả lời đầu tiên được giữ, kèm giờ mở câu hỏi và giờ hoàn thành. Với chatbot, video chạy tiếp khi:
+
+- bộ chấm thấy đã đạt (đúng kết quả và cách làm), hoặc
+- hết số lượt tối đa (đánh dấu `needs_help`), hoặc
+- dịch vụ AI đang lỗi và học viên chọn xem tiếp (đánh dấu `ungraded`).
 
 - Trang để giáo viên đọc câu trả lời chưa có. Dữ liệu nằm trong bộ sưu tập `stopprogresses` của MongoDB.
-- Xóa điểm dừng, bài giảng hay khóa học không xóa câu trả lời đã gửi.
+- Xóa điểm dừng, bài giảng hay khóa học không xóa câu trả lời và hội thoại đã lưu.
 - Việc chặn tua chỉ ở trên trình duyệt: người rành kỹ thuật vẫn có thể mở thẳng tệp video.
+
+### Bật chatbot (miễn phí với Cloudflare Workers AI)
+
+1. Tạo tài khoản Cloudflare (người lớn đứng tên), vào trang **Workers AI**, chọn **Use REST API**.
+2. Chọn **Create a Workers AI API Token**, tạo rồi sao chép token. Sao chép luôn **Account ID** ở cùng trang.
+3. Trên Render, mở service → **Environment**, thêm `CLOUDFLARE_ACCOUNT_ID` và `AI_API_KEY` (token vừa tạo), rồi lưu. Không đưa token vào mã nguồn.
+
+Chưa có hai biến này thì web vẫn chạy, mỗi câu hỏi chỉ nhận một câu trả lời.
+
+- Gói miễn phí cho 10.000 neuron mỗi ngày (tính lại lúc 7 giờ sáng giờ Việt Nam). Hết hạn mức thì chatbot báo lỗi chứ không tính tiền, miễn là tài khoản vẫn ở gói Workers Free. Ước tính được vài trăm lượt chat mỗi ngày, chưa đo thực tế.
+- Mỗi tài khoản học viên gửi tối đa 10 tin mỗi phút và 100 tin mỗi ngày.
+- Nội dung câu hỏi, ghi chú của giáo viên và hội thoại được gửi tới Cloudflare; tên và email học viên thì không. Theo [tài liệu của Cloudflare](https://developers.cloudflare.com/workers-ai/platform/data-usage/), nội dung không được dùng để huấn luyện mô hình.
+- Chatbot có thể chấm hoặc gợi ý sai. Giáo viên nên thử từng câu hỏi trước khi cho học viên dùng, và cần sự đồng ý của phụ huynh với học viên chưa đủ tuổi.
+- Muốn dùng dịch vụ khác nói cùng định dạng OpenAI thì đặt `AI_BASE_URL`, `AI_MODEL` và `AI_API_KEY`.
 
 ## Chạy thử nhanh
 
@@ -61,6 +79,7 @@ npm run dev            # http://localhost:5173
 | `PORT` | tùy chọn | Mặc định `5000` (Render tự đặt) |
 | `FRONTEND_URL` | tùy chọn | Trên Render (một dịch vụ) được tự nhận từ `RENDER_EXTERNAL_URL` |
 | `KEEP_ALIVE` | tùy chọn | Trên Render, mặc định bật: server tự gọi `/ping` mỗi 5 phút để gói miễn phí không ngủ. Đặt `false` để tắt |
+| `CLOUDFLARE_ACCOUNT_ID`, `AI_API_KEY` | tùy chọn | Bật chatbot ở điểm dừng trong video (xem mục trên) |
 | `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | tải tệp lên | Tài khoản Cloudinary (có gói miễn phí) để lưu ảnh và video |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_FROM_EMAIL`, `CONTACT_US_EMAIL` | gửi email | Thư đặt lại mật khẩu và thư từ trang Liên hệ |
 
@@ -83,5 +102,5 @@ Hai cách trên không ngăn được việc Render khởi động lại service
 
 ## Kiểm thử
 
-- `npm --prefix Server test`: test API, đăng nhập và phân quyền trên MongoDB tạm trong bộ nhớ. Trong lúc test, Cloudinary, email và Google được thay bằng bản giả lập, nên không có gì gửi ra ngoài.
+- `npm --prefix Server test`: test API, đăng nhập và phân quyền trên MongoDB tạm trong bộ nhớ. Trong lúc test, Cloudinary, email, Google và mô hình AI được thay bằng bản giả lập, nên không có gì gửi ra ngoài.
 - `npm --prefix Client run lint` và `npm --prefix Client run build`

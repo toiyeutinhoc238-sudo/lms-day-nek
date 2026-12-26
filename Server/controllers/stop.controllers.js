@@ -1,13 +1,21 @@
 import Course from '../models/course.model.js';
 import LessonStop from '../models/lessonStop.model.js';
 import StopProgress from '../models/stopProgress.model.js';
+import { aiSettings, AiUnavailableError } from '../services/ai.js';
+import { runTurn } from '../services/tutor.js';
 import AppError from '../utils/error.util.js';
 import { requireStrings } from '../utils/validate.js';
 
 // Everything else on a stop is the teacher's and stays on the server.
-const STUDENT_FIELDS = 'timeSec reviewFromSec title question';
+const STUDENT_FIELDS = 'timeSec reviewFromSec title question useChatbot';
 const OPTIONAL_TEXT = ['learningGoal', 'passCriteria', 'hints'];
 const MAX_ANSWER_LENGTH = 2000;
+const MAX_MESSAGE_LENGTH = 1000;
+const BUSY_MS = 60_000;
+
+// Without a configured service the question falls back to a single saved answer.
+const isChatStop = (stop) => Boolean(stop.useChatbot && aiSettings());
+const conversation = (record) => (record?.messages ?? []).map(({ role, text }) => ({ role, text }));
 
 const isTime = (value) => typeof value === 'number' && Number.isFinite(value) && value >= 0;
 
@@ -42,7 +50,17 @@ function readStop(body) {
     if (reviewFromSec !== null && !(isTime(reviewFromSec) && reviewFromSec < timeSec)) {
         throw new AppError('Mốc xem lại phải nằm trước thời điểm dừng', 400);
     }
-    return { ...fields, timeSec, reviewFromSec };
+    const { useChatbot = false, maxTurns = 6 } = body;
+    if (typeof useChatbot !== 'boolean') {
+        throw new AppError('Yêu cầu không hợp lệ', 400);
+    }
+    if (!Number.isInteger(maxTurns) || maxTurns < 1 || maxTurns > 20) {
+        throw new AppError('Số lượt tối đa phải là số nguyên từ 1 đến 20', 400);
+    }
+    if (useChatbot && !fields.passCriteria.trim()) {
+        throw new AppError('Chatbot cần có tiêu chí đạt để chấm', 400);
+    }
+    return { ...fields, timeSec, reviewFromSec, useChatbot, maxTurns };
 }
 
 /**
@@ -68,7 +86,17 @@ export const listStops = async (req, res) => {
         for (const stop of stops) stop.answered = ids.has(String(stop._id));
     }
 
-    res.status(200).json({ success: true, message: 'Đã tải điểm dừng', stops });
+    for (const stop of stops) {
+        stop.chat = isChatStop(stop);
+        if (!isAdmin) delete stop.useChatbot;
+    }
+
+    res.status(200).json({
+        success: true,
+        message: 'Đã tải điểm dừng',
+        stops,
+        ...(isAdmin && { aiReady: Boolean(aiSettings()) }),
+    });
 };
 
 export const createStop = async (req, res) => {
@@ -105,9 +133,35 @@ export const openStop = async (req, res) => {
         { $setOnInsert: { course: stop.course, lectureId: stop.lectureId, openedAt: new Date() } },
         { upsert: true }
     );
+    const record = await StopProgress.findOne({ user: req.user.id, stop: stop._id }, 'messages').lean();
+    const messages = conversation(record);
+    const used = messages.filter((message) => message.role === 'student').length;
 
-    res.status(200).json({ success: true });
+    res.status(200).json({ success: true, messages, turnsLeft: Math.max(stop.maxTurns - used, 0) });
 };
+
+async function requireEarlierAnswered(userId, stop) {
+    const earlier = await LessonStop.find(
+        { course: stop.course, lectureId: stop.lectureId, timeSec: { $lt: stop.timeSec } },
+        '_id'
+    ).lean();
+    const answered = await StopProgress.countDocuments({
+        user: userId,
+        stop: { $in: earlier.map((item) => item._id) },
+        answeredAt: { $ne: null },
+    });
+    if (answered < earlier.length) {
+        throw new AppError('Hãy trả lời các câu hỏi trước đó trong video', 409);
+    }
+}
+
+function readMessage(body) {
+    const { message } = requireStrings(body, ['message']);
+    if (message.length > MAX_MESSAGE_LENGTH) {
+        throw new AppError(`Tin nhắn không được quá ${MAX_MESSAGE_LENGTH} ký tự`, 400);
+    }
+    return message.trim();
+}
 
 /**
  * @ANSWER_STOP
@@ -120,18 +174,10 @@ export const answerStop = async (req, res) => {
     }
 
     const stop = await findStop(req.params);
-    const earlier = await LessonStop.find(
-        { course: stop.course, lectureId: stop.lectureId, timeSec: { $lt: stop.timeSec } },
-        '_id'
-    ).lean();
-    const answeredEarlier = await StopProgress.countDocuments({
-        user: req.user.id,
-        stop: { $in: earlier.map((item) => item._id) },
-        answeredAt: { $ne: null },
-    });
-    if (answeredEarlier < earlier.length) {
-        throw new AppError('Hãy trả lời các câu hỏi trước đó trong video', 409);
+    if (isChatStop(stop)) {
+        throw new AppError('Câu hỏi này trả lời qua chatbot', 409);
     }
+    await requireEarlierAnswered(req.user.id, stop);
 
     const record = { user: req.user.id, stop: stop._id };
     await StopProgress.updateOne(
@@ -145,4 +191,136 @@ export const answerStop = async (req, res) => {
     );
 
     res.status(200).json({ success: true, message: 'Đã lưu câu trả lời' });
+};
+
+/**
+ * @CHAT_STOP
+ * One message to the chatbot. The video goes on once the grader passes the student, or after the
+ * last allowed turn.
+ */
+export const chatStop = async (req, res) => {
+    const message = readMessage(req.body);
+    const stop = await findStop(req.params);
+    if (!isChatStop(stop)) {
+        throw new AppError('Câu hỏi này không dùng chatbot', 409);
+    }
+    await requireEarlierAnswered(req.user.id, stop);
+
+    const mine = { user: req.user.id, stop: stop._id };
+    await StopProgress.updateOne(
+        mine,
+        { $setOnInsert: { course: stop.course, lectureId: stop.lectureId } },
+        { upsert: true }
+    );
+    // Claiming the record keeps two quick sends from both using the same turn.
+    const now = new Date();
+    const record = await StopProgress.findOneAndUpdate(
+        { ...mine, answeredAt: null, $or: [{ busyUntil: null }, { busyUntil: { $lt: now } }] },
+        { $set: { busyUntil: new Date(now.getTime() + BUSY_MS) } },
+        { returnDocument: 'after' }
+    );
+    if (!record) {
+        const done = await StopProgress.exists({ ...mine, answeredAt: { $ne: null } });
+        if (done) throw new AppError('Câu hỏi này em đã hoàn thành', 409);
+        throw new AppError('Trợ lý đang trả lời tin nhắn trước, em đợi một chút', 429);
+    }
+
+    try {
+        const history = [...conversation(record), { role: 'student', text: message }];
+        const turn = await runTurn(stop, history);
+
+        record.messages.push(
+            { role: 'student', text: message, at: now },
+            { role: 'tutor', text: turn.reply, at: new Date() }
+        );
+        record.answer = history[0].text;
+        record.question = stop.question;
+        record.model = turn.model;
+        record.promptTokens += turn.usage.promptTokens;
+        record.completionTokens += turn.usage.completionTokens;
+        record.aiFailedAt = null;
+        record.unsentMessage = undefined;
+        if (turn.outcome) {
+            record.outcome = turn.outcome;
+            record.answeredAt = new Date();
+        }
+
+        record.busyUntil = null;
+        await record.save();
+        res.status(200).json({
+            success: true,
+            reply: turn.reply,
+            outcome: turn.outcome,
+            turnsLeft: turn.turnsLeft,
+        });
+    } catch (error) {
+        const failedAi = error instanceof AiUnavailableError;
+        await StopProgress.updateOne(mine, {
+            $set: { busyUntil: null, ...(failedAi && { aiFailedAt: new Date(), unsentMessage: message }) },
+        });
+        if (!failedAi) throw error;
+        console.warn(`Chatbot: ${error.message}`);
+        throw new AppError('Trợ lý AI đang không dùng được', 503);
+    }
+};
+
+/**
+ * @SKIP_STOP
+ * Nobody stays locked out of a lecture because the AI service is down or out of its allowance.
+ */
+export const skipStop = async (req, res) => {
+    const stop = await findStop(req.params);
+    const record = await StopProgress.findOne({ user: req.user.id, stop: stop._id, answeredAt: null });
+    if (!record?.aiFailedAt) {
+        throw new AppError('Chỉ bỏ qua được khi trợ lý AI đang lỗi', 409);
+    }
+
+    record.messages.push({ role: 'student', text: record.unsentMessage, at: record.aiFailedAt });
+    record.answer = record.messages.find((item) => item.role === 'student').text;
+    record.question = stop.question;
+    record.outcome = 'ungraded';
+    record.answeredAt = new Date();
+    record.unsentMessage = undefined;
+    await record.save();
+
+    res.status(200).json({ success: true, outcome: record.outcome });
+};
+
+/**
+ * @TRY_STOP
+ * A teacher talks to the chatbot to check their criteria and hints. Nothing is saved.
+ */
+export const tryStop = async (req, res) => {
+    const stop = await findStop(req.params);
+    const history = req.body?.messages;
+    const valid =
+        Array.isArray(history) &&
+        history.length > 0 &&
+        history.length <= 40 &&
+        history.every(
+            (item) =>
+                ['student', 'tutor'].includes(item?.role) &&
+                typeof item.text === 'string' &&
+                item.text.trim() &&
+                item.text.length <= 2000
+        ) &&
+        history.at(-1).role === 'student';
+    if (!valid) throw new AppError('Yêu cầu không hợp lệ', 400);
+    if (!stop.passCriteria) throw new AppError('Chatbot cần có tiêu chí đạt để chấm', 400);
+
+    try {
+        const turn = await runTurn(stop, history.map(({ role, text }) => ({ role, text })));
+        res.status(200).json({
+            success: true,
+            reply: turn.reply,
+            outcome: turn.outcome,
+            turnsLeft: turn.turnsLeft,
+            reason: turn.reason,
+            usage: turn.usage,
+        });
+    } catch (error) {
+        if (!(error instanceof AiUnavailableError)) throw error;
+        // The teacher is the one who can fix it, so they are told what went wrong.
+        throw new AppError(error.message, 503);
+    }
 };

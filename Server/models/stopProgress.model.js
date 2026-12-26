@@ -14,7 +14,18 @@ const stopProgressSchema = new Schema(
         openedAt: { type: Date, default: null },
         answeredAt: { type: Date, default: null },
         question: String,
+        // The first thing the student wrote.
         answer: String,
+        // Chatbot stops only. The conversation is bounded by the stop's maxTurns.
+        messages: [{ _id: false, role: { type: String, enum: ['student', 'tutor'] }, text: String, at: Date }],
+        outcome: { type: String, enum: ['passed', 'needs_help', 'ungraded', null], default: null },
+        model: String,
+        promptTokens: { type: Number, default: 0 },
+        completionTokens: { type: Number, default: 0 },
+        // One message at a time, and a way out only after the chatbot really failed.
+        busyUntil: { type: Date, default: null },
+        aiFailedAt: { type: Date, default: null },
+        unsentMessage: String,
     },
     { timestamps: true }
 );

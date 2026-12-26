@@ -6,6 +6,7 @@ import { errorMessage } from "../Helpers/apiRequest";
 import axiosInstance from "../Helpers/axiosinstance";
 import { formatTime } from "../Helpers/time";
 import { TextAreaField } from "./FormFields";
+import StopChat from "./StopChat";
 
 const MAX_ANSWER_LENGTH = 2000;
 
@@ -64,7 +65,8 @@ function InteractiveVideo({ src, courseId, lectureId, isAdmin }) {
             // A stop placed after the end of the video is asked when it ends.
             video.currentTime = Math.min(stop.timeSec, video.duration || stop.timeSec);
             // Only the time of opening is at stake; answering still works if this fails.
-            axiosInstance.post(`${url}/${stop._id}/open`).catch(() => {});
+            // The chatbot reports it itself, to get the conversation back.
+            if (!stop.chat) axiosInstance.post(`${url}/${stop._id}/open`).catch(() => {});
         }
         // The question is below the video, out of sight in full screen.
         if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
@@ -86,8 +88,11 @@ function InteractiveVideo({ src, courseId, lectureId, isAdmin }) {
     }
 
     function handlePlay() {
-        if (activeRef.current) videoRef.current.pause();
-        else checkTime();
+        const current = activeRef.current;
+        if (!current) checkTime();
+        // A finished conversation may stay open to be read; pressing play closes it.
+        else if (answeredRef.current.has(current._id)) show(null);
+        else videoRef.current.pause();
     }
 
     function handleSeeking() {
@@ -117,6 +122,13 @@ function InteractiveVideo({ src, courseId, lectureId, isAdmin }) {
         videoRef.current.play().catch(() => {});
     }
 
+    function markAnswered(stopId) {
+        answeredRef.current = new Set(answeredRef.current).add(stopId);
+        setAnswered(answeredRef.current);
+    }
+
+    const setDraft = (stopId, text) => setDrafts((current) => ({ ...current, [stopId]: text }));
+
     function watchAgain() {
         const from = active.reviewFromSec ?? 0;
         show(null);
@@ -136,8 +148,7 @@ function InteractiveVideo({ src, courseId, lectureId, isAdmin }) {
         setSending(true);
         try {
             await axiosInstance.put(`${url}/${stop._id}/answer`, { answer });
-            answeredRef.current = new Set(answeredRef.current).add(stop._id);
-            setAnswered(answeredRef.current);
+            markAnswered(stop._id);
             resume();
         } catch (failure) {
             toast.error(errorMessage(failure, "Chưa gửi được câu trả lời, hãy thử lại"));
@@ -187,7 +198,21 @@ function InteractiveVideo({ src, courseId, lectureId, isAdmin }) {
                 onEnded={handleEnded}
             />
 
-            {active && (
+            {active?.chat && (
+                <StopChat
+                    key={active._id}
+                    url={url}
+                    stop={active}
+                    isAdmin={isAdmin}
+                    draft={drafts[active._id] ?? ""}
+                    onDraft={(text) => setDraft(active._id, text)}
+                    onAnswered={() => markAnswered(active._id)}
+                    onContinue={resume}
+                    onWatchAgain={watchAgain}
+                />
+            )}
+
+            {active && !active.chat && (
                 <form
                     noValidate
                     onSubmit={onSubmit}
@@ -211,7 +236,7 @@ function InteractiveVideo({ src, courseId, lectureId, isAdmin }) {
                             placeholder="Viết cả cách em suy nghĩ, không chỉ đáp số"
                             value={drafts[active._id] ?? ""}
                             maxLength={MAX_ANSWER_LENGTH}
-                            onChange={(event) => setDrafts({ ...drafts, [active._id]: event.target.value })}
+                            onChange={(event) => setDraft(active._id, event.target.value)}
                             className="h-28"
                             autoFocus
                         />
