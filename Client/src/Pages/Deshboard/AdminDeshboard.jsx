@@ -17,6 +17,7 @@ import Avatar from "../../Compontents/Avatar";
 import { RankedBars, SegmentedBar, StatTile } from "../../Compontents/Charts";
 import CourseImage from "../../Compontents/CourseImage";
 import PageHeader from "../../Compontents/PageHeader";
+import ReportedReplies from "../../Compontents/ReportedReplies";
 import { EmptyState, ErrorState } from "../../Compontents/States";
 import { normalizeText, summarizeCourses } from "../../Helpers/courses";
 import { ROLE_LABELS } from "../../Helpers/labels";
@@ -284,6 +285,8 @@ function AdminDeshboard() {
                     </Link>
                 }
             />
+
+            <ReportedReplies />
 
             <section aria-label="Tổng quan" className="space-y-4">
                 {renderOverview()}

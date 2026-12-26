@@ -138,6 +138,13 @@ function Signup() {
                     {submitting && <span className="loading loading-spinner loading-sm" />}
                     Tạo tài khoản
                 </button>
+                <p className="text-center text-sm text-base-content/70">
+                    Trước khi tạo tài khoản, hãy đọc trang{" "}
+                    <Link to="/privacy" target="_blank" className="link link-primary">
+                        Quyền riêng tư
+                    </Link>
+                    .
+                </p>
             </form>
 
             <GoogleLoginButton onSuccess={() => navigate("/", { replace: true })} />

@@ -1,6 +1,10 @@
+import { createHash } from 'crypto';
+
+import ClassList from '../models/classList.model.js';
 import Course from '../models/course.model.js';
 import LessonStop from '../models/lessonStop.model.js';
 import StopProgress from '../models/stopProgress.model.js';
+import User from '../models/usermodel.js';
 import { aiSettings, AiUnavailableError } from '../services/ai.js';
 import { runTurn } from '../services/tutor.js';
 import AppError from '../utils/error.util.js';
@@ -15,7 +19,8 @@ const BUSY_MS = 60_000;
 
 // Without a configured service the question falls back to a single saved answer.
 const isChatStop = (stop) => Boolean(stop.useChatbot && aiSettings());
-const conversation = (record) => (record?.messages ?? []).map(({ role, text }) => ({ role, text }));
+const conversation = (record) =>
+    (record?.messages ?? []).map(({ role, text, reportedAt }) => ({ role, text, ...(reportedAt && { reported: true }) }));
 
 const isTime = (value) => typeof value === 'number' && Number.isFinite(value) && value >= 0;
 
@@ -131,12 +136,19 @@ export const listResults = async (req, res) => {
     await requireLecture(req.params);
     const { courseId, lectureId } = req.params;
 
-    const [stops, records] = await Promise.all([
+    const [stops, records, classList] = await Promise.all([
         LessonStop.find({ course: courseId, lectureId }, 'timeSec title question')
             .sort({ timeSec: 1, createdAt: 1 })
             .lean(),
-        StopProgress.find({ course: courseId, lectureId }).populate('user', 'fullName email').sort({ createdAt: 1 }).lean(),
+        StopProgress.find({ course: courseId, lectureId }).sort({ createdAt: 1 }).lean(),
+        ClassList.findOne({ course: courseId }).lean(),
     ]);
+    const listed = new Map((classList?.students ?? []).map((student) => [student.email, student.name]));
+    const accounts = await User.find(
+        { $or: [{ _id: { $in: records.map((record) => record.user) } }, { email: { $in: [...listed.keys()] } }] },
+        'fullName email'
+    ).lean();
+    const accountById = new Map(accounts.map((account) => [String(account._id), account]));
 
     const columns = new Map(stops.map((stop) => [String(stop._id), stop]));
     const students = new Map();
@@ -149,11 +161,15 @@ export const listResults = async (req, res) => {
         const column = columns.get(stopId);
         if (column.removed && record.question) column.question = record.question;
 
-        const userId = String(record.user?._id ?? record._id);
+        const userId = String(record.user);
+        const account = accountById.get(userId);
         students.set(userId, {
             _id: userId,
-            fullName: record.user?.fullName ?? 'Tài khoản đã xóa',
-            email: record.user?.email ?? '',
+            // The name on the class list is the one the teacher knows.
+            fullName: listed.get(account?.email) || account?.fullName || 'Tài khoản đã xóa',
+            email: account?.email ?? '',
+            listed: listed.has(account?.email),
+            registered: true,
         });
 
         return {
@@ -171,9 +187,27 @@ export const listResults = async (req, res) => {
         };
     });
 
+    // Students on the class list who have not reached a question yet, account or not.
+    const present = new Set([...students.values()].map((student) => student.email));
+    const accountByEmail = new Map(accounts.map((account) => [account.email, account]));
+    for (const [email, name] of listed) {
+        if (present.has(email)) continue;
+        const account = accountByEmail.get(email);
+        // Without an account there is no id; this one stays the same and does not show the email.
+        const id = account ? String(account._id) : createHash('sha256').update(email).digest('hex').slice(0, 24);
+        students.set(id, {
+            _id: id,
+            fullName: name || account?.fullName || email,
+            email,
+            listed: true,
+            registered: Boolean(account),
+        });
+    }
+
     res.status(200).json({
         success: true,
         message: 'Đã tải kết quả',
+        hasClassList: listed.size > 0,
         stops: [...columns.values()],
         students: [...students.values()],
         records: results,
@@ -308,6 +342,7 @@ export const chatStop = async (req, res) => {
         res.status(200).json({
             success: true,
             reply: turn.reply,
+            replyIndex: record.messages.length - 1,
             outcome: turn.outcome,
             turnsLeft: turn.turnsLeft,
         });
@@ -320,6 +355,31 @@ export const chatStop = async (req, res) => {
         console.warn(`Chatbot: ${error.message}`);
         throw new AppError('Trợ lý AI đang không dùng được', 503);
     }
+};
+
+/**
+ * @REPORT_REPLY
+ * A student flags something the chatbot said, for the teacher to look at.
+ */
+export const reportReply = async (req, res) => {
+    const stop = await findStop(req.params);
+    const index = req.body?.index;
+    if (!Number.isInteger(index) || index < 0 || index > 100) {
+        throw new AppError('Yêu cầu không hợp lệ', 400);
+    }
+
+    const reply = { user: req.user.id, stop: stop._id, [`messages.${index}.role`]: 'tutor' };
+    const { matchedCount } = await StopProgress.updateOne(
+        // Not `null`: on a numbered path that would also match the other messages, which lack the field.
+        { ...reply, [`messages.${index}.reportedAt`]: { $exists: false } },
+        { $set: { [`messages.${index}.reportedAt`]: new Date() } }
+    );
+    // Reporting the same reply again changes nothing.
+    if (!matchedCount && !(await StopProgress.exists(reply))) {
+        throw new AppError('Không tìm thấy câu trả lời để báo cáo', 404);
+    }
+
+    res.status(200).json({ success: true, message: 'Đã báo cho thầy cô' });
 };
 
 /**

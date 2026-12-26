@@ -1,4 +1,5 @@
 import Course from '../models/course.model.js';
+import ClassList from '../models/classList.model.js';
 import LessonStop from '../models/lessonStop.model.js';
 import media from '../services/media.js';
 import AppError from '../utils/error.util.js';
@@ -110,6 +111,7 @@ export const removeCourse = async (req, res) => {
     }
 
     await LessonStop.deleteMany({ course: course._id });
+    await ClassList.deleteOne({ course: course._id });
     await Promise.all([
         media.destroy(course.thumbnail?.public_id),
         ...course.lectures.map((item) => media.destroy(item.lecture?.public_id, 'video')),

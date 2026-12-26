@@ -17,7 +17,17 @@ const stopProgressSchema = new Schema(
         // The first thing the student wrote.
         answer: String,
         // Chatbot stops only. The conversation is bounded by the stop's maxTurns.
-        messages: [{ _id: false, role: { type: String, enum: ['student', 'tutor'] }, text: String, at: Date }],
+        messages: [
+            {
+                _id: false,
+                role: { type: String, enum: ['student', 'tutor'] },
+                text: String,
+                at: Date,
+                // Set when the student reports a chatbot reply, and when a teacher has looked at it.
+                reportedAt: Date,
+                reviewedAt: Date,
+            },
+        ],
         outcome: { type: String, enum: ['passed', 'needs_help', 'ungraded', null], default: null },
         model: String,
         promptTokens: { type: Number, default: 0 },

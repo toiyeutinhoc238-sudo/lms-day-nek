@@ -31,10 +31,11 @@ Video bài giảng có thể tự dừng để hỏi học viên. Mỗi câu h�
 **Xem kết quả:** ở bài giảng, bấm **Xem câu trả lời của học sinh**. Trang có tổng hợp từng điểm dừng, bảng từng học sinh, hội thoại đầy đủ và nút **Tải CSV**.
 
 - Tên và email được che cho đến khi bật **Hiện tên học sinh**, để chiếu trên lớp được. File CSV theo đúng chế độ đang chọn. Tên học sinh tự viết trong câu trả lời thì không che được.
-- Chỉ liệt kê học viên đã mở ít nhất một câu hỏi: web chưa có danh sách lớp.
+- Khóa học có danh sách lớp thì trang liệt kê cả học viên **Chưa làm** và **Chưa đăng ký**. Không có danh sách thì chỉ liệt kê người đã mở ít nhất một câu hỏi.
 - Thời gian tính từ lúc mở câu hỏi đến lúc xong, gồm cả lúc ngồi nghĩ hay rời máy. Không ghi được thì để trống.
 - File CSV mở được bằng Google Sheets. Nếu Excel dồn hết vào một cột, dùng **Dữ liệu → Từ văn bản/CSV** và chọn dấu phẩy.
 - Xóa điểm dừng, bài giảng hay khóa học không xóa câu trả lời và hội thoại đã lưu.
+- Muốn xóa dữ liệu của một học viên: mở bài làm của em đó, chọn **Xóa dữ liệu của học sinh này**. Thao tác xóa câu trả lời, hội thoại và thời gian của em trong cả khóa học, không khôi phục được.
 - Việc chặn tua chỉ ở trên trình duyệt: người rành kỹ thuật vẫn có thể mở thẳng tệp video.
 
 ### Bật chatbot (miễn phí với Cloudflare Workers AI)
@@ -50,6 +51,15 @@ Chưa có hai biến này thì web vẫn chạy, mỗi câu hỏi chỉ nhận m
 - Nội dung câu hỏi, ghi chú của giáo viên và hội thoại được gửi tới Cloudflare; tên và email học viên thì không. Theo [tài liệu của Cloudflare](https://developers.cloudflare.com/workers-ai/platform/data-usage/), nội dung không được dùng để huấn luyện mô hình.
 - Chatbot có thể chấm hoặc gợi ý sai. Giáo viên nên thử từng câu hỏi trước khi cho học viên dùng, và cần sự đồng ý của phụ huynh với học viên chưa đủ tuổi.
 - Muốn dùng dịch vụ khác nói cùng định dạng OpenAI thì đặt `AI_BASE_URL`, `AI_MODEL` và `AI_API_KEY`.
+
+## Trước khi cho học sinh dùng
+
+1. **Danh sách lớp.** Ở trang bài giảng của khóa học, bấm **Danh sách lớp** và dán danh sách, mỗi dòng một email hoặc họ tên kèm email. Bật **Chỉ học sinh trong danh sách được xem** để người ngoài lớp không mở được bài giảng. Học viên tự đăng ký (hoặc đăng nhập Google) bằng đúng email đó.
+   - Đăng ký bằng mật khẩu không xác minh email, nên người biết email của bạn cùng lớp có thể đăng ký trước. Kiểm tra cột **Tài khoản** nếu nghi ngờ.
+   - Giới hạn này áp dụng trong web; ai có đường dẫn trực tiếp của tệp video trên Cloudinary vẫn mở được.
+2. **Quyền riêng tư.** Trang `/privacy` mô tả dữ liệu được lưu, ai xem được và gửi đi đâu. Đọc lại cho đúng với đơn vị của bạn trước khi dùng. Trang này không thay cho văn bản đồng ý của phụ huynh: với học viên dưới 18 tuổi, nên xin chữ ký đồng ý của phụ huynh và học viên.
+3. **Báo cáo câu trả lời AI.** Học viên bấm **Báo cáo** dưới câu trả lời của trợ lý. Câu bị báo cáo hiện ở đầu trang **Quản trị** cho đến khi giáo viên bấm **Đã xem**. Web không gửi email hay thông báo, nên giáo viên cần vào xem thường xuyên.
+4. **Người lớn chạy thử.** Tự làm một lượt bằng tài khoản học viên trên video thật, cả trên điện thoại, và thử chatbot với vài câu trả lời sai trước khi mở cho lớp.
 
 ## Chạy thử nhanh
 

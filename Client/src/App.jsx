@@ -13,6 +13,7 @@ const CourseList = lazy(() => import("./Pages/Course/CourseList.jsx"));
 const CreateCourse = lazy(() => import("./Pages/Course/CreateCourse.jsx"));
 const EditCourse = lazy(() => import("./Pages/Course/EditCourse.jsx"));
 const Denied = lazy(() => import("./Pages/Denied.jsx"));
+const ClassList = lazy(() => import("./Pages/Deshboard/ClassList.jsx"));
 const AddCourseLectures = lazy(() => import("./Pages/Deshboard/AddLectures.jsx"));
 const AdminDeshboard = lazy(() => import("./Pages/Deshboard/AdminDeshboard.jsx"));
 const Displaylectures = lazy(() => import("./Pages/Deshboard/DisplayLectures.jsx"));
@@ -20,6 +21,7 @@ const LectureResults = lazy(() => import("./Pages/Deshboard/LectureResults.jsx")
 const LectureStops = lazy(() => import("./Pages/Deshboard/LectureStops.jsx"));
 const Login = lazy(() => import("./Pages/Login.jsx"));
 const NotFound = lazy(() => import("./Pages/NotFound.jsx"));
+const Privacy = lazy(() => import("./Pages/Privacy.jsx"));
 const ChangePassword = lazy(() => import("./Pages/Password/ChangePassword.jsx"));
 const ForgetPassword = lazy(() => import("./Pages/Password/ForgetPassword.jsx"));
 const ResetPassword = lazy(() => import("./Pages/Password/ResetPassword.jsx"));
@@ -46,6 +48,7 @@ function App() {
                     <Route path="/courses" element={<CourseList />} />
                     <Route path="/contact" element={<Contact />} />
                     <Route path="/denied" element={<Denied />} />
+                    <Route path="/privacy" element={<Privacy />} />
                     <Route path="/course/description" element={<CourseDescripition />} />
 
                     <Route path="/signup" element={<Signup />} />
@@ -59,6 +62,7 @@ function App() {
                         <Route path="/course/addlecture" element={<AddCourseLectures />} />
                         <Route path="/course/stops" element={<LectureStops />} />
                         <Route path="/course/results" element={<LectureResults />} />
+                        <Route path="/course/class" element={<ClassList />} />
                         <Route path="/admin/deshboard" element={<AdminDeshboard />} />
                     </Route>
 

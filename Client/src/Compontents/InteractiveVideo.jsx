@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import toast from "react-hot-toast";
 import { BsArrowCounterclockwise, BsCheckCircleFill, BsQuestionCircle, BsSend } from "react-icons/bs";
+import { Link } from "react-router";
 
 import { errorMessage } from "../Helpers/apiRequest";
 import axiosInstance from "../Helpers/axiosinstance";
@@ -240,6 +241,13 @@ function InteractiveVideo({ src, courseId, lectureId, isAdmin }) {
                             className="h-28"
                             autoFocus
                         />
+                    )}
+                    {!isAdmin && (
+                        <p className="text-xs text-base-content/70">
+                            <Link to="/privacy" target="_blank" className="link">
+                                Quyền riêng tư
+                            </Link>
+                        </p>
                     )}
 
                     <div className="flex flex-wrap justify-between gap-2">

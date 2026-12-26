@@ -177,11 +177,17 @@ function Displaylectures() {
                 title={state.title}
                 subtitle={state.createdBy && `Giảng viên: ${state.createdBy}`}
                 actions={
-                    isAdmin &&
-                    lectures.length > 0 && (
-                        <button type="button" onClick={addLecture} className="btn btn-primary">
-                            <BsPlusLg aria-hidden="true" /> Thêm bài giảng
-                        </button>
+                    isAdmin && (
+                        <div className="flex flex-wrap gap-2">
+                            <Link to="/course/class" state={{ course: state }} className="btn border-base-300 bg-base-100">
+                                <BsPeople aria-hidden="true" /> Danh sách lớp
+                            </Link>
+                            {lectures.length > 0 && (
+                                <button type="button" onClick={addLecture} className="btn btn-primary">
+                                    <BsPlusLg aria-hidden="true" /> Thêm bài giảng
+                                </button>
+                            )}
+                        </div>
                     )
                 }
             />

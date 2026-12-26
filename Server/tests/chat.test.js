@@ -159,6 +159,9 @@ describe('chatbot stops', () => {
         assert.equal(reopened.body.turnsLeft, 2);
 
         model.requests = [];
+        assert.equal(first.body.replyIndex, 1);
+        assert.equal((await student.post(`${base}/${stop._id}/report`, { json: { index: first.body.replyIndex } })).status, 200);
+
         const second = await chat(stop, '24 because 4!');
         assert.deepEqual([second.body.outcome, second.body.turnsLeft], ['passed', 1]);
         assert.equal(model.requests.length, 1, 'no tutor call once passed');
@@ -167,6 +170,7 @@ describe('chatbot stops', () => {
         assert.equal(saved.answer, 'I think 16');
         assert.equal(saved.outcome, 'passed');
         assert.equal(saved.messages.length, 4);
+        assert.ok(saved.messages[1].reportedAt, 'later turns keep the report');
         assert.deepEqual([saved.promptTokens, saved.completionTokens], [30, 6]);
         assert.ok(saved.answeredAt >= saved.openedAt);
         assert.equal((await student.get(base)).body.stops[0].answered, true);

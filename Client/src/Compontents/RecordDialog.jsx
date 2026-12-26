@@ -3,7 +3,7 @@ import { useLayoutEffect, useRef } from "react";
 import { formatDuration, secondsOf, STATUS, statusOf } from "../Helpers/results";
 
 /** Everything one student did at one stop. */
-function RecordDialog({ record, stop, studentName, onClose }) {
+function RecordDialog({ record, stop, studentName, onClose, onDelete }) {
     const dialog = useRef(null);
 
     useLayoutEffect(() => {
@@ -49,6 +49,11 @@ function RecordDialog({ record, stop, studentName, onClose }) {
                                 >
                                     {message.text}
                                 </div>
+                                {message.reported && (
+                                    <div className="chat-footer">
+                                        <span className="badge badge-sm badge-warning">Học sinh báo cáo câu này</span>
+                                    </div>
+                                )}
                             </div>
                         ))}
                     </div>
@@ -58,7 +63,10 @@ function RecordDialog({ record, stop, studentName, onClose }) {
                     </p>
                 )}
 
-                <div className="flex justify-end">
+                <div className="flex flex-wrap justify-between gap-2">
+                    <button type="button" className="btn btn-ghost text-error" onClick={onDelete}>
+                        Xóa dữ liệu của học sinh này
+                    </button>
                     <button type="button" className="btn btn-primary" onClick={onClose}>
                         Đóng
                     </button>

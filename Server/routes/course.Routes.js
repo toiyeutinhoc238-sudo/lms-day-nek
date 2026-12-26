@@ -1,5 +1,6 @@
 import { Router } from 'express';
 
+import { getClassList, removeStudentRecords, saveClassList } from '../controllers/classList.controllers.js';
 import {
     addLectureToCourseById,
     createCourse,
@@ -9,6 +10,7 @@ import {
     removeLecture,
     updateCourse,
 } from '../controllers/course.controllers.js';
+import { listReports, reviewReport } from '../controllers/report.controllers.js';
 import {
     answerStop,
     chatStop,
@@ -17,18 +19,20 @@ import {
     listStops,
     openStop,
     removeStop,
+    reportReply,
     skipStop,
     tryStop,
     updateStop,
 } from '../controllers/stop.controllers.js';
 import { authorizedRoles, isLoggedIn } from '../middlewares/auth.middlewares.js';
+import requireClassMember from '../middlewares/classAccess.middleware.js';
 import { uploadImage, uploadVideo } from '../middlewares/multer.middleware.js';
 import { chatLimiters } from '../middlewares/security.middleware.js';
 
 const router = Router();
 const adminOnly = [isLoggedIn, authorizedRoles('ADMIN')];
 // Teachers preview lectures without leaving records among the students' answers.
-const studentOnly = [isLoggedIn, authorizedRoles('USER')];
+const studentOnly = [isLoggedIn, authorizedRoles('USER'), requireClassMember];
 
 /**
  * @route GET, POST /course
@@ -39,11 +43,18 @@ router.route('/')
     .post(adminOnly, uploadImage('thumbnail'), createCourse);
 
 /**
+ * @route GET /course/reports, PUT /course/reports/:recordId/:index
+ * @description Chatbot replies that students reported. Declared before /:id, which would match too.
+ */
+router.get('/reports', adminOnly, listReports);
+router.put('/reports/:recordId/:index', adminOnly, reviewReport);
+
+/**
  * @route GET, PUT, DELETE, POST /course/:id
- * @description GET returns the lectures (subscribers and admins); the rest is admin only
+ * @description GET returns the lectures (to the class, if the course has a list); the rest is admin only
  */
 router.route('/:id')
-    .get(isLoggedIn, getLecturesByCourseId)
+    .get(isLoggedIn, requireClassMember, getLecturesByCourseId)
     .put(adminOnly, uploadImage('thumbnail'), updateCourse)
     .delete(adminOnly, removeCourse)
     .post(adminOnly, uploadVideo('lecture'), addLectureToCourseById);
@@ -61,10 +72,16 @@ router.route('/:courseId/lectures/:lectureId')
  * @description Points where the video stops to ask a question. Teachers manage them; students answer.
  */
 router.route('/:courseId/lectures/:lectureId/stops')
-    .get(isLoggedIn, listStops)
+    .get(isLoggedIn, requireClassMember, listStops)
     .post(adminOnly, createStop);
 
 router.get('/:courseId/lectures/:lectureId/results', adminOnly, listResults);
+
+// Who the course is for, and deleting what one student did in it.
+router.route('/:courseId/class')
+    .get(adminOnly, getClassList)
+    .put(adminOnly, saveClassList);
+router.delete('/:courseId/records/:userId', adminOnly, removeStudentRecords);
 
 router.route('/:courseId/lectures/:lectureId/stops/:stopId')
     .put(adminOnly, updateStop)
@@ -74,6 +91,7 @@ router.post('/:courseId/lectures/:lectureId/stops/:stopId/open', studentOnly, op
 router.put('/:courseId/lectures/:lectureId/stops/:stopId/answer', studentOnly, answerStop);
 router.post('/:courseId/lectures/:lectureId/stops/:stopId/chat', studentOnly, chatLimiters, chatStop);
 router.post('/:courseId/lectures/:lectureId/stops/:stopId/skip', studentOnly, skipStop);
+router.post('/:courseId/lectures/:lectureId/stops/:stopId/report', studentOnly, reportReply);
 router.post('/:courseId/lectures/:lectureId/stops/:stopId/try', adminOnly, chatLimiters, tryStop);
 
 export default router;

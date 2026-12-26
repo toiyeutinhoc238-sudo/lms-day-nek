@@ -41,8 +41,11 @@ export function summarize(stop, records) {
     return { counts, finished: mine.length - counts.open, seconds };
 }
 
-// Names are stored in lower case.
-const titleCase = (name) => name.replace(/(^|\s)\S/g, (start) => start.toLocaleUpperCase("vi"));
+// Account names are stored in lower case. A student with no name anywhere is shown by email, as it is.
+const titleCase = (name) =>
+    name.includes("@") ? name : name.replace(/(^|\s)\S/g, (start) => start.toLocaleUpperCase("vi"));
+
+export const reportsIn = (record) => record.messages.filter((message) => message.reported).length;
 
 /**
  * Students in the order to show them, each with the name to show. Without names, the numbering
@@ -71,8 +74,11 @@ export function csvCell(value) {
 // "2026-12-26 09:30:00" in the teacher's own time zone, which spreadsheets read as a date.
 const dateTime = (value) => (value ? new Date(value).toLocaleString("sv-SE") : "");
 
-/** One row per student and stop. `students` comes from namedStudents, so hidden names stay hidden. */
-export function toCsv({ stops, students, records }) {
+/**
+ * One row per student and stop: what they did, and for students on the class list, what they have not.
+ * `students` comes from namedStudents, so hidden names stay hidden.
+ */
+export function toCsv({ stops, students, records, hasClassList }) {
     const header = [
         "Học sinh",
         "Email",
@@ -89,16 +95,28 @@ export function toCsv({ stops, students, records }) {
         "Token vào",
         "Token ra",
         "Mô hình",
+        "Trong danh sách lớp",
+        "Câu trả lời AI bị báo cáo",
+    ];
+    const inList = (student) => (hasClassList ? (student.listed ? "Có" : "Không") : "");
+    const stopCells = (student, stop) => [
+        student.name,
+        student.email,
+        stop.title,
+        stop.timeSec === null ? "" : formatTime(stop.timeSec),
     ];
     const rows = students.flatMap((student) =>
-        stops.flatMap((stop) =>
-            records
-                .filter((record) => record.student === student._id && record.stop === stop._id)
-                .map((record) => [
-                    student.name,
-                    student.email,
-                    stop.title,
-                    stop.timeSec === null ? "" : formatTime(stop.timeSec),
+        stops.flatMap((stop) => {
+            const record = records.find((item) => item.student === student._id && item.stop === stop._id);
+            if (!record) {
+                if (!student.listed || stop.removed) return [];
+                const status = student.registered ? "Chưa làm" : "Chưa đăng ký";
+                const blank = (count) => Array(count).fill("");
+                return [[...stopCells(student, stop), stop.question, status, ...blank(9), inList(student), ""]];
+            }
+            return [
+                [
+                    ...stopCells(student, stop),
                     record.question || stop.question,
                     STATUS[statusOf(record)].label,
                     turnsOf(record) || "",
@@ -112,8 +130,11 @@ export function toCsv({ stops, students, records }) {
                     record.promptTokens || "",
                     record.completionTokens || "",
                     record.model,
-                ])
-        )
+                    inList(student),
+                    reportsIn(record) || "",
+                ],
+            ];
+        })
     );
     // The byte order mark tells Excel the file is UTF-8, or Vietnamese comes out garbled.
     return `\uFEFF${[header, ...rows].map((row) => row.map(csvCell).join(",")).join("\r\n")}\r\n`;

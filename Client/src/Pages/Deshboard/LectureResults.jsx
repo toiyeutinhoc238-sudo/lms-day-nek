@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { BsArrowClockwise, BsArrowLeft, BsDownload, BsPeople } from "react-icons/bs";
+import toast from "react-hot-toast";
+import { BsArrowClockwise, BsArrowLeft, BsDownload, BsFlagFill, BsPeople } from "react-icons/bs";
 import { Navigate, useLocation, useNavigate } from "react-router";
 
 import PageHeader from "../../Compontents/PageHeader";
@@ -8,8 +9,18 @@ import RecordDialog from "../../Compontents/RecordDialog";
 import { EmptyState, ErrorState } from "../../Compontents/States";
 import { errorMessage } from "../../Helpers/apiRequest";
 import axiosInstance from "../../Helpers/axiosinstance";
-import { formatDuration, namedStudents, secondsOf, STATUS, statusOf, summarize, toCsv } from "../../Helpers/results";
+import {
+    formatDuration,
+    namedStudents,
+    reportsIn,
+    secondsOf,
+    STATUS,
+    statusOf,
+    summarize,
+    toCsv,
+} from "../../Helpers/results";
 import { formatTime } from "../../Helpers/time";
+import { useConfirm } from "../../Helpers/useConfirm";
 import { usePageTitle } from "../../Helpers/usePageTitle";
 
 function LectureResults() {
@@ -26,6 +37,7 @@ function LectureResults() {
     // Hidden until asked for: this page is meant to be safe to project in class.
     const [showNames, setShowNames] = useState(false);
     const [open, setOpen] = useState(null);
+    const [confirm, confirmDialog] = useConfirm();
 
     useEffect(() => {
         if (!courseId || !lecture) return undefined;
@@ -51,6 +63,24 @@ function LectureResults() {
         setAttempt((value) => value + 1);
     }
 
+    async function removeRecords({ record, studentName }) {
+        setOpen(null);
+        const agreed = await confirm({
+            title: "Xóa dữ liệu học tập?",
+            message: `Mọi câu trả lời, cuộc trò chuyện và thời gian của ${studentName} trong khóa "${state.course.title}" (tất cả bài giảng) sẽ bị xóa vĩnh viễn.`,
+            confirmLabel: "Xóa dữ liệu",
+            danger: true,
+        });
+        if (!agreed) return;
+        try {
+            const { data } = await axiosInstance.delete(`/course/${courseId}/records/${record.student}`);
+            toast.success(data.message);
+            reload();
+        } catch (failure) {
+            toast.error(errorMessage(failure, "Chưa xóa được, hãy thử lại"));
+        }
+    }
+
     function download(data, students) {
         const link = document.createElement("a");
         link.href = URL.createObjectURL(new Blob([toCsv({ ...data, students })], { type: "text/csv;charset=utf-8" }));
@@ -65,8 +95,9 @@ function LectureResults() {
             return <ErrorState title="Không tải được kết quả" message={load.error} onRetry={reload} />;
         }
 
-        const { stops, records } = load.data;
-        if (!records.length) {
+        const { stops, records, hasClassList } = load.data;
+        // With a class list there is something to show before anyone answers: who has not.
+        if (!records.length && !(hasClassList && stops.length)) {
             return (
                 <EmptyState
                     icon={BsPeople}
@@ -106,6 +137,10 @@ function LectureResults() {
                 <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                     {stops.map((stop) => {
                         const { counts, finished, seconds } = summarize(stop, records);
+                        const notStarted =
+                            hasClassList && !stop.removed
+                                ? students.filter((student) => student.listed && !find(student, stop)).length
+                                : 0;
                         return (
                             <li key={stop._id} className="surface space-y-2 p-4">
                                 <p className="font-semibold break-words">
@@ -124,6 +159,9 @@ function LectureResults() {
                                                 {label}: {counts[status]}
                                             </span>
                                         ))}
+                                    {notStarted > 0 && (
+                                        <span className="badge badge-sm badge-outline">Chưa làm: {notStarted}</span>
+                                    )}
                                 </p>
                             </li>
                         );
@@ -152,6 +190,12 @@ function LectureResults() {
                                                 {student.email}
                                             </span>
                                         )}
+                                        {!student.registered && (
+                                            <span className="badge badge-sm badge-ghost">Chưa đăng ký</span>
+                                        )}
+                                        {hasClassList && !student.listed && (
+                                            <span className="badge badge-sm badge-outline">Ngoài danh sách</span>
+                                        )}
                                     </th>
                                     {stops.map((stop) => {
                                         const record = find(student, stop);
@@ -169,11 +213,14 @@ function LectureResults() {
                                                 <button
                                                     type="button"
                                                     className={`badge cursor-pointer ${badge}`}
-                                                    aria-label={`${label}: xem bài của ${student.name} ở ${stop.title}`}
+                                                    aria-label={`${label}: xem bài của ${student.name} ở ${stop.title}${reportsIn(record) ? ", có câu trả lời AI bị báo cáo" : ""}`}
                                                     onClick={() => setOpen({ record, stop, studentName: student.name })}
                                                 >
                                                     {label}
                                                 </button>
+                                                {reportsIn(record) > 0 && (
+                                                    <BsFlagFill className="ml-2 inline text-warning" aria-hidden="true" />
+                                                )}
                                                 {seconds !== null && (
                                                     <span className="block text-xs text-base-content/70">
                                                         {formatDuration(seconds)}
@@ -189,7 +236,10 @@ function LectureResults() {
                 </div>
 
                 <p className="text-sm text-base-content/70">
-                    Chỉ liệt kê học sinh đã mở ít nhất một câu hỏi. Thời gian tính từ lúc mở câu hỏi đến lúc xong, gồm
+                    {hasClassList
+                        ? "Liệt kê học sinh trong danh sách lớp và những tài khoản ngoài danh sách đã mở câu hỏi."
+                        : "Chỉ liệt kê học sinh đã mở ít nhất một câu hỏi."}{" "}
+                    Thời gian tính từ lúc mở câu hỏi đến lúc xong, gồm
                     cả lúc ngồi nghĩ hay rời máy.
                     {tokens > 0 && ` Chatbot đã dùng ${tokens.toLocaleString("vi-VN")} token cho bài này.`}
                 </p>
@@ -200,7 +250,7 @@ function LectureResults() {
     return (
         <section className="mx-auto max-w-6xl space-y-6 px-4 py-8">
             <button type="button" className="btn btn-ghost btn-sm" onClick={() => navigate(-1)}>
-                <BsArrowLeft aria-hidden="true" /> Quay lại bài giảng
+                <BsArrowLeft aria-hidden="true" /> Quay lại
             </button>
             <PageHeader
                 title="Câu trả lời của học sinh"
@@ -212,7 +262,8 @@ function LectureResults() {
                 }
             />
             {renderResults()}
-            {open && <RecordDialog {...open} onClose={() => setOpen(null)} />}
+            {open && <RecordDialog {...open} onClose={() => setOpen(null)} onDelete={() => removeRecords(open)} />}
+            {confirmDialog}
         </section>
     );
 }

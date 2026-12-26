@@ -10,7 +10,7 @@ function Footer() {
                 <Logo />
                 <nav aria-label="Chân trang">
                     <ul className="flex flex-wrap justify-center gap-x-6 gap-y-2 text-sm text-base-content/75">
-                        {mainLinks(false).map((link) => (
+                        {[...mainLinks(false), { to: "/privacy", label: "Quyền riêng tư" }].map((link) => (
                             <li key={link.to}>
                                 <Link to={link.to} className="hover:text-primary">
                                     {link.label}

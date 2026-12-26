@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import toast from "react-hot-toast";
-import { BsArrowCounterclockwise, BsQuestionCircle, BsSend } from "react-icons/bs";
+import { BsArrowCounterclockwise, BsFlag, BsQuestionCircle, BsSend } from "react-icons/bs";
+import { Link } from "react-router";
 
 import { errorMessage } from "../Helpers/apiRequest";
 import axiosInstance from "../Helpers/axiosinstance";
@@ -31,7 +32,8 @@ function StopChat({ url, stop, isAdmin, draft, onDraft, onAnswered, onContinue, 
             .post(`${base}/open`)
             .then(({ data }) => {
                 if (cancelled) return;
-                setMessages(data.messages);
+                // The position is what a report refers to.
+                setMessages(data.messages.map((message, index) => ({ ...message, index })));
                 setTurnsLeft(data.turnsLeft);
             })
             // Sending still works without the earlier messages on screen.
@@ -66,7 +68,7 @@ function StopChat({ url, stop, isAdmin, draft, onDraft, onAnswered, onContinue, 
             const { data } = isAdmin
                 ? await axiosInstance.post(`${base}/try`, { messages: history })
                 : await axiosInstance.post(`${base}/chat`, { message: text });
-            setMessages([...history, { role: "tutor", text: data.reply }]);
+            setMessages((current) => [...current, { role: "tutor", text: data.reply, index: data.replyIndex }]);
             setTurnsLeft(data.turnsLeft);
             if (isAdmin) setVerdict({ passed: data.outcome === "passed", reason: data.reason, usage: data.usage });
             if (data.outcome) {
@@ -75,13 +77,24 @@ function StopChat({ url, stop, isAdmin, draft, onDraft, onAnswered, onContinue, 
             }
         } catch (failure) {
             // Nothing was recorded as a turn, so put the message back in the box.
-            setMessages(messages);
+            setMessages((current) => current.slice(0, -1));
             onDraft(text);
             const message = errorMessage(failure, "Chưa gửi được, hãy thử lại");
             if (failure.response?.status === 503) setAiError(message);
             else toast.error(message);
         } finally {
             setSending(false);
+        }
+    }
+
+    async function report(index) {
+        try {
+            await axiosInstance.post(`${base}/report`, { index });
+            setMessages((current) =>
+                current.map((message) => (message.index === index ? { ...message, reported: true } : message))
+            );
+        } catch (failure) {
+            toast.error(errorMessage(failure, "Chưa báo cáo được, hãy thử lại"));
         }
     }
 
@@ -110,7 +123,12 @@ function StopChat({ url, stop, isAdmin, draft, onDraft, onAnswered, onContinue, 
             <p className="text-xs text-base-content/70">
                 {isAdmin
                     ? "Bạn đang thử chatbot với quyền giáo viên: không lưu gì. Học sinh không thấy đánh giá của bộ chấm."
-                    : "Em đang trò chuyện với trợ lý AI, không phải người, và trợ lý có thể sai. Đừng gửi thông tin cá nhân. Cuộc trò chuyện được lưu cho giáo viên."}
+                    : "Em đang trò chuyện với trợ lý AI, không phải người, và trợ lý có thể sai. Đừng gửi thông tin cá nhân. Cuộc trò chuyện được lưu cho giáo viên."}{" "}
+                {!isAdmin && (
+                    <Link to="/privacy" target="_blank" className="link">
+                        Quyền riêng tư
+                    </Link>
+                )}
             </p>
 
             {loading && <span className="loading loading-dots" aria-label="Đang tải cuộc trò chuyện" />}
@@ -124,6 +142,17 @@ function StopChat({ url, stop, isAdmin, draft, onDraft, onAnswered, onContinue, 
                             >
                                 {message.text}
                             </div>
+                            {!isAdmin && message.role === "tutor" && message.index !== undefined && (
+                                <div className="chat-footer">
+                                    {message.reported ? (
+                                        <span className="text-xs">Đã báo cáo cho thầy cô</span>
+                                    ) : (
+                                        <button type="button" className="btn btn-ghost btn-xs" onClick={() => report(message.index)}>
+                                            <BsFlag aria-hidden="true" /> Báo cáo
+                                        </button>
+                                    )}
+                                </div>
+                            )}
                         </div>
                     ))}
                     {sending && (
