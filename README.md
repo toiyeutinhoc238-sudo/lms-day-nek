@@ -48,6 +48,7 @@ npm run dev            # http://localhost:5173
 | `NODE_ENV` | chạy ở máy | `development` khi chạy ở máy; `production` trên Render |
 | `PORT` | tùy chọn | Mặc định `5000` (Render tự đặt) |
 | `FRONTEND_URL` | tùy chọn | Trên Render (một dịch vụ) được tự nhận từ `RENDER_EXTERNAL_URL` |
+| `KEEP_ALIVE` | tùy chọn | Trên Render, mặc định bật: server tự gọi `/ping` mỗi 5 phút để gói miễn phí không ngủ. Đặt `false` để tắt |
 | `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | tải tệp lên | Tài khoản Cloudinary (có gói miễn phí) để lưu ảnh và video |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_FROM_EMAIL`, `CONTACT_US_EMAIL` | gửi email | Thư đặt lại mật khẩu và thư từ trang Liên hệ |
 
@@ -58,6 +59,15 @@ File `render.yaml` kèm theo triển khai cả giao diện và server trong mộ
 - **Lệnh build:** `npm --prefix Client ci --include=dev && npm --prefix Client run build && npm --prefix Server ci --omit=dev`
 - **Lệnh chạy:** `npm --prefix Server start`
 - **Đường dẫn kiểm tra hoạt động:** `/ping`
+
+### Giảm gián đoạn trên gói miễn phí
+
+Render cho service miễn phí ngủ sau 15 phút không có truy cập. Người vào sau đó phải chờ server khởi động, có khi gặp trang lỗi 502.
+
+- Server tự gọi địa chỉ công khai của mình mỗi 5 phút để không ngủ. Một service chạy liên tục dùng tối đa 744 trong 750 giờ miễn phí mỗi tháng của workspace. Nếu workspace còn service miễn phí khác, hãy đặt `KEEP_ALIVE=false`: hết giờ thì Render tạm ngưng mọi service miễn phí đến đầu tháng sau.
+- Khi server đang khởi động, trang đang mở tự thử tải lại dữ liệu, tối đa khoảng 2 phút, rồi mới báo lỗi. Thao tác ghi (đăng nhập, lưu, tải tệp lên) không tự lặp lại.
+
+Hai cách trên không ngăn được việc Render khởi động lại service miễn phí bất cứ lúc nào. Muốn không còn gián đoạn do gói miễn phí, hãy nâng lên gói trả phí.
 
 ## Kiểm thử
 

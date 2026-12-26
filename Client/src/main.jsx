@@ -9,7 +9,7 @@ import { BrowserRouter } from "react-router";
 import App from "./App.jsx";
 import ErrorBoundary from "./Compontents/ErrorBoundary.jsx";
 import axiosInstance from "./Helpers/axiosinstance.js";
-import { recoverFromNewDeployment, reportConnection } from "./Helpers/resilience.js";
+import { recoverFromNewDeployment, reportConnection, retryWhileServerStarts } from "./Helpers/resilience.js";
 import { watchTheme } from "./Helpers/theme.js";
 import { getUserData, sessionExpired } from "./Redux/Slices/AuthSlice.js";
 import store from "./Redux/store.js";
@@ -17,6 +17,7 @@ import store from "./Redux/store.js";
 watchTheme();
 recoverFromNewDeployment();
 reportConnection();
+retryWhileServerStarts(axiosInstance); // before other response handlers: they see only the outcome
 
 // A 401 while we believe we are signed in means the session is gone: reflect that in the UI.
 axiosInstance.interceptors.response.use(undefined, (error) => {

@@ -3,6 +3,7 @@ import mongoose from 'mongoose';
 import { createApp } from './app.js';
 import connectionToDB from './config/dbConnection.js';
 import env from './config/env.js';
+import keepAlive from './services/keepAlive.js';
 
 if (!env.jwtSecret) {
     console.error('Missing required environment variable: JWT_SECRET (see .env.example)');
@@ -56,6 +57,14 @@ server = createApp().listen(env.port, (error) => {
     if (error) throw error;
     console.log(`App is running at http://localhost:${env.port}`);
 });
+
+// Render tells a service its public address. KEEP_ALIVE=false lets a free service sleep again,
+// for example when several of them have to share the monthly free hours.
+if (process.env.RENDER_EXTERNAL_URL && process.env.KEEP_ALIVE !== 'false') {
+    const url = new URL('/ping', process.env.RENDER_EXTERNAL_URL).href;
+    keepAlive(url);
+    console.log(`Keep-alive: requesting ${url} every 5 minutes`);
+}
 
 // Longer than the idle timeout of the proxy in front (Render). Otherwise the proxy reuses a
 // connection this server has just closed, and visitors see an occasional 502.
