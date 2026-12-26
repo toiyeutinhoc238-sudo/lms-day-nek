@@ -13,14 +13,15 @@ import env from './config/env.js';
 import errorMiddleware from './middlewares/error.middleware.js';
 import { originGuard } from './middlewares/security.middleware.js';
 import courseRoutes from './routes/course.Routes.js';
+import fileRoutes from './routes/file.routes.js';
 import miscRoutes from './routes/miscellanous.routes.js';
 import userRoutes from './routes/user.Routes.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const clientDistDir = path.resolve(__dirname, '..', 'Client', 'dist');
 
-// Password reset tokens travel in the URL and must not end up in the logs.
-morgan.token('url', (req) => req.originalUrl.replace(/(\/user\/reset\/)[^/?]+/i, '$1[redacted]'));
+// Password reset tokens travel in the URL (the API and the page) and must not end up in the logs.
+morgan.token('url', (req) => req.originalUrl.replace(/(\/(?:user\/reset|reset-password)\/)[^/?]+/i, '$1[redacted]'));
 
 /**
  * Serves the built React app. Vite puts a content hash in the name of every file under assets/,
@@ -95,6 +96,7 @@ export function createApp() {
     });
 
     app.use('/api/v1/user', userRoutes);
+    app.use('/api/v1/files', fileRoutes);
     app.use('/api/v1/course', courseRoutes);
     app.use('/api/v1', miscRoutes);
 

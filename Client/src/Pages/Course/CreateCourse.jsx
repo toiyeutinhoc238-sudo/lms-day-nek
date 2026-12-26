@@ -12,7 +12,10 @@ function CreateCourse() {
 
     async function createCourse(values) {
         const response = await dispatch(createNewCourse(values));
-        if (response?.payload?.success) navigate("/courses");
+        // Straight into the new course, where the next steps are: lectures and the class list.
+        if (response?.payload?.success) {
+            navigate("/course/displaylecture", { state: response.payload.course, replace: true });
+        }
     }
 
     return <CourseForm heading="Tạo khóa học mới" submitLabel="Tạo khóa học" backTo="/courses" onSubmit={createCourse} />;

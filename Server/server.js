@@ -4,6 +4,8 @@ import { createApp } from './app.js';
 import connectionToDB from './config/dbConnection.js';
 import env from './config/env.js';
 import keepAlive from './services/keepAlive.js';
+import mailer from './services/mailer.js';
+import { cloudinaryConfigured } from './services/media.js';
 
 if (!env.jwtSecret) {
     console.error('Missing required environment variable: JWT_SECRET (see .env.example)');
@@ -12,12 +14,17 @@ if (!env.jwtSecret) {
 
 const optionalFeatures = {
     'Google Sign-In': ['GOOGLE_CLIENT_ID'],
-    'File uploads': ['CLOUDINARY_CLOUD_NAME', 'CLOUDINARY_API_KEY', 'CLOUDINARY_API_SECRET'],
     Email: ['SMTP_HOST', 'SMTP_FROM_EMAIL', 'CONTACT_US_EMAIL'],
 };
 for (const [feature, variables] of Object.entries(optionalFeatures)) {
     const missing = variables.filter((name) => !process.env[name]);
     if (missing.length) console.warn(`${feature} disabled, not set: ${missing.join(', ')}`);
+}
+if (!cloudinaryConfigured()) {
+    console.log('Cloudinary is not configured: uploaded files are kept in MongoDB');
+}
+if (mailer.portMayBeBlocked()) {
+    console.warn('Render free services block SMTP ports 25, 465 and 587: use SMTP_PORT=2525 if your provider offers it');
 }
 if (env.isProduction && !process.env.FRONTEND_URL && !process.env.RENDER_EXTERNAL_URL) {
     console.warn('FRONTEND_URL is not set: browsers on other origins will be blocked by CORS');

@@ -64,6 +64,9 @@ function ForgetPassword() {
                     {submitting && <span className="loading loading-spinner loading-sm" />}
                     Gửi đường dẫn đặt lại
                 </button>
+                <p className="text-center text-sm text-base-content/70">
+                    Không nhận được email? Hãy nhờ thầy cô tạo liên kết đặt lại mật khẩu cho bạn.
+                </p>
             </form>
         </AuthCard>
     );

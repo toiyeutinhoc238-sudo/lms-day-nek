@@ -17,6 +17,24 @@ services:
         sync: false
       - key: ADMIN_EMAILS
         sync: false
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_PORT
+        sync: false
+      - key: SMTP_USERNAME
+        sync: false
+      - key: SMTP_PASSWORD
+        sync: false
+      - key: SMTP_FROM_EMAIL
+        sync: false
+      - key: CONTACT_US_EMAIL
+        sync: false
       - key: CLOUDFLARE_ACCOUNT_ID
         sync: false
       - key: AI_API_KEY

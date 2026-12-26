@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import { BsArrowLeft, BsCloudArrowUp } from "react-icons/bs";
 import { useDispatch } from "react-redux";
@@ -6,6 +6,7 @@ import { Navigate, useLocation, useNavigate } from "react-router";
 
 import FileDrop from "../../Compontents/FileDrop";
 import { TextAreaField, TextField } from "../../Compontents/FormFields";
+import axiosInstance from "../../Helpers/axiosinstance";
 import { useObjectUrl } from "../../Helpers/useObjectUrl";
 import { usePageTitle } from "../../Helpers/usePageTitle";
 import { addCourseLectures } from "../../Redux/Slices/LectureSlice";
@@ -21,7 +22,23 @@ function AddCourseLectures() {
 
     const [userInput, setUserInput] = useState({ lecture: null, title: "", description: "" });
     const [progress, setProgress] = useState(null); // null while not uploading
+    const [unplayable, setUnplayable] = useState(false);
     const videoSrc = useObjectUrl(userInput.lecture);
+    const [storage, setStorage] = useState(null);
+
+    useEffect(() => {
+        let cancelled = false;
+        axiosInstance
+            .get("/admin/status")
+            .then(({ data }) => {
+                if (!cancelled) setStorage(data.files);
+            })
+            // Only advice: uploading works without it.
+            .catch(() => {});
+        return () => {
+            cancelled = true;
+        };
+    }, []);
 
     if (!courseDetails?._id) return <Navigate to="/courses" replace />;
 
@@ -33,9 +50,10 @@ function AddCourseLectures() {
 
     function handleVideo(video) {
         if (video.size > MAX_VIDEO_MB * 1024 * 1024) {
-            toast.error(`Video phải nhỏ hơn ${MAX_VIDEO_MB} MB`);
+            toast.error(`Video phải nhỏ hơn ${MAX_VIDEO_MB} MB. Hãy nén hoặc xuất lại ở 720p rồi thử lại.`);
             return;
         }
+        setUnplayable(false);
         setUserInput((current) => ({ ...current, lecture: video }));
     }
 
@@ -87,11 +105,31 @@ function AddCourseLectures() {
                         <video
                             muted
                             src={videoSrc}
+                            onError={() => setUnplayable(true)}
                             controls
                             controlsList="nodownload nofullscreen"
                             disablePictureInPicture
                             className="aspect-video w-full rounded-box bg-black"
                         />
+                    )}
+                    {unplayable && (
+                        <p role="alert" className="notice [--notice-colour:var(--color-warning)]">
+                            <span>
+                                Trình duyệt này không phát được video vừa chọn, nên học sinh cũng có thể không xem được.
+                                Hãy xuất lại dạng MP4 (H.264).
+                            </span>
+                        </p>
+                    )}
+                    {storage?.provider === "database" && (
+                        <p className="notice [--notice-colour:var(--color-warning)]">
+                            <span>
+                                Video đang được lưu trong cơ sở dữ liệu, chỉ đủ để chạy thử: mỗi tháng phát được{" "}
+                                {Math.round(storage.videoTraffic.limitBytes / 1024 ** 3)} GB
+                                {userInput.lecture &&
+                                    `, tức khoảng ${Math.floor(storage.videoTraffic.limitBytes / userInput.lecture.size).toLocaleString("vi-VN")} lượt xem video này`}
+                                . Trước khi cho cả lớp học, hãy cấu hình Cloudinary (miễn phí, xem README).
+                            </span>
+                        </p>
                     )}
                     <FileDrop label="Chọn video bài giảng" accept="video/mp4,video/webm,video/quicktime" onFile={handleVideo}>
                         <span className="flex flex-col items-center gap-2 px-4 py-6 text-center">

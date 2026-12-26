@@ -52,8 +52,15 @@ export const register = async (req, res) => {
     });
     await user.validate(); // reject bad input before anything is uploaded
 
+    // The picture is optional; a problem with it must not cost anyone their account.
+    let note = '';
     if (req.file) {
-        user.avatar = await media.uploadAvatar(req.file.path);
+        try {
+            user.avatar = await media.uploadAvatar(req.file.path);
+        } catch (error) {
+            console.error('Signing up without the picture:', error.message);
+            note = '. Ảnh đại diện chưa lưu được, bạn có thể thêm lại trong Hồ sơ';
+        }
     }
 
     try {
@@ -66,7 +73,7 @@ export const register = async (req, res) => {
     setAuthCookie(res, user);
     res.status(201).json({
         success: true,
-        message: 'Đăng ký tài khoản thành công',
+        message: `Đăng ký tài khoản thành công${note}`,
         user,
     });
 };
@@ -171,6 +178,10 @@ export const getProfile = async (req, res) => {
  */
 export const forgotPassword = async (req, res) => {
     const { email } = requireStrings(req.body, ['email']);
+    // Said before the address is looked up, so it tells nothing about who has an account.
+    if (!mailer.configured()) {
+        throw new AppError('Web chưa gửi được email. Hãy nhờ thầy cô tạo liên kết đặt lại mật khẩu cho bạn.', 503);
+    }
     const user = await User.findOne({ email: normalizeEmail(email) });
 
     if (user) {
@@ -190,7 +201,10 @@ export const forgotPassword = async (req, res) => {
             user.forgotPasswordExpiry = undefined;
             user.forgotPasswordToken = undefined;
             await user.save();
-            throw new AppError('Không gửi được email đặt lại mật khẩu, vui lòng thử lại sau', 502);
+            throw new AppError(
+                'Không gửi được email đặt lại mật khẩu. Hãy thử lại sau, hoặc nhờ thầy cô tạo liên kết đặt lại.',
+                502
+            );
         }
     }
 
@@ -286,6 +300,29 @@ export const updateUser = async (req, res) => {
         message: 'Cập nhật hồ sơ thành công',
         user,
     });
+};
+
+/**
+ * @CREATE_RESET_LINK
+ * A way back into an account without email: a teacher hands the link to the student. Students only,
+ * so that one teacher cannot take over another's account.
+ */
+export const createResetLink = async (req, res) => {
+    const user = await User.findById(req.params.id);
+    if (!user) {
+        throw new AppError('Không tìm thấy người dùng', 404);
+    }
+    if (user.role === 'ADMIN') {
+        throw new AppError('Không tạo được liên kết cho tài khoản quản trị', 403);
+    }
+    if (user.authProvider === 'google') {
+        throw new AppError('Tài khoản này đăng nhập bằng Google, không có mật khẩu để đặt lại', 400);
+    }
+
+    const token = user.generatePasswordResetToken();
+    await user.save();
+
+    res.status(200).json({ success: true, url: `${env.frontendUrl}/reset-password/${token}` });
 };
 
 /**

@@ -40,7 +40,7 @@ function Displaylectures() {
     async function onLectureDelete(lecture) {
         const agreed = await confirm({
             title: "Xóa bài giảng?",
-            message: `"${lecture.title}" và video của bài này sẽ bị xóa vĩnh viễn.`,
+            message: `"${lecture.title}", video và các câu hỏi trong video của bài này sẽ bị xóa vĩnh viễn. Kết quả của học sinh ở bài này sẽ không xem được nữa.`,
             confirmLabel: "Xóa bài giảng",
             danger: true,
         });

@@ -25,6 +25,7 @@ function InteractiveVideo({ src, courseId, lectureId, isAdmin }) {
     const [answered, setAnswered] = useState(() => new Set());
     const [drafts, setDrafts] = useState({});
     const [sending, setSending] = useState(false);
+    const [videoFailed, setVideoFailed] = useState(false);
     // Media events can arrive before React has re-rendered, so the handlers read these.
     const activeRef = useRef(null);
     const answeredRef = useRef(new Set());
@@ -197,7 +198,18 @@ function InteractiveVideo({ src, courseId, lectureId, isAdmin }) {
                 onSeeking={handleSeeking}
                 onSeeked={handleSeeked}
                 onEnded={handleEnded}
+                onError={() => setVideoFailed(true)}
             />
+
+            {videoFailed && (
+                <p role="alert" className="notice m-5 [--notice-colour:var(--color-error)]">
+                    <span>
+                        {isAdmin
+                            ? "Không phát được video. Có thể đã hết lưu lượng video tháng này (xem trang Quản trị), hoặc trình duyệt không hỗ trợ định dạng của video."
+                            : "Không phát được video. Hãy tải lại trang; nếu vẫn không được, báo thầy cô."}
+                    </span>
+                </p>
+            )}
 
             {active?.chat && (
                 <StopChat

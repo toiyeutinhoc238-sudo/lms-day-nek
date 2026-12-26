@@ -7,6 +7,7 @@ import { Link, useNavigate } from "react-router";
 import AuthCard from "../../Compontents/AuthCard";
 import Avatar from "../../Compontents/Avatar";
 import { TextField } from "../../Compontents/FormFields";
+import { shrinkImage } from "../../Helpers/image";
 import { useObjectUrl } from "../../Helpers/useObjectUrl";
 import { usePageTitle } from "../../Helpers/usePageTitle";
 import { getUserData, updateProfile } from "../../Redux/Slices/AuthSlice";
@@ -34,11 +35,11 @@ function EditProfile() {
             return;
         }
 
+        setSaving(true);
         const formData = new FormData();
         formData.append("fullName", fullName);
-        if (avatar) formData.append("avatar", avatar);
+        if (avatar) formData.append("avatar", await shrinkImage(avatar, 512));
 
-        setSaving(true);
         const response = await dispatch(updateProfile(formData));
         setSaving(false);
 

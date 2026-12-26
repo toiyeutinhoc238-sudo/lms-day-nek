@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import toast from "react-hot-toast";
 import {
     BsBook,
     BsCollectionPlay,
@@ -15,10 +16,15 @@ import { Link, useNavigate } from "react-router";
 
 import Avatar from "../../Compontents/Avatar";
 import { RankedBars, SegmentedBar, StatTile } from "../../Compontents/Charts";
+import ContactMessages from "../../Compontents/ContactMessages";
 import CourseImage from "../../Compontents/CourseImage";
 import PageHeader from "../../Compontents/PageHeader";
 import ReportedReplies from "../../Compontents/ReportedReplies";
+import ResetLinkDialog from "../../Compontents/ResetLinkDialog";
 import { EmptyState, ErrorState } from "../../Compontents/States";
+import SystemStatus from "../../Compontents/SystemStatus";
+import { errorMessage } from "../../Helpers/apiRequest";
+import axiosInstance from "../../Helpers/axiosinstance";
 import { normalizeText, summarizeCourses } from "../../Helpers/courses";
 import { ROLE_LABELS } from "../../Helpers/labels";
 import { useConfirm } from "../../Helpers/useConfirm";
@@ -48,6 +54,7 @@ function AdminDeshboard() {
     const [updatingUserId, setUpdatingUserId] = useState(null);
     const [userSearch, setUserSearch] = useState("");
     const [confirm, confirmDialog] = useConfirm();
+    const [resetLink, setResetLink] = useState(null);
 
     const load = useCallback(() => {
         // Independent requests, so they run in parallel.
@@ -93,6 +100,15 @@ function AdminDeshboard() {
         setUpdatingUserId(user._id);
         await dispatch(updateUserRole({ id: user._id, role: nextRole }));
         setUpdatingUserId(null);
+    }
+
+    async function onResetLink(user) {
+        try {
+            const { data } = await axiosInstance.post(`/user/admin/users/${user._id}/reset-link`);
+            setResetLink({ url: data.url, email: user.email });
+        } catch (failure) {
+            toast.error(errorMessage(failure, "Chưa tạo được liên kết, hãy thử lại"));
+        }
     }
 
     function renderOverview() {
@@ -179,14 +195,26 @@ function AdminDeshboard() {
                                         {isSelf ? (
                                             <span className="text-sm text-base-content/70">Tài khoản của bạn</span>
                                         ) : (
-                                            <button
-                                                type="button"
-                                                disabled={updatingUserId === user._id}
-                                                onClick={() => onRoleToggle(user)}
-                                                className="btn btn-sm whitespace-nowrap border-base-300 bg-base-100"
-                                            >
-                                                {isAdmin ? "Chuyển thành học viên" : "Cấp quyền quản trị"}
-                                            </button>
+                                            <div className="flex flex-wrap gap-2">
+                                                <button
+                                                    type="button"
+                                                    disabled={updatingUserId === user._id}
+                                                    onClick={() => onRoleToggle(user)}
+                                                    className="btn btn-sm whitespace-nowrap border-base-300 bg-base-100"
+                                                >
+                                                    {isAdmin ? "Chuyển thành học viên" : "Cấp quyền quản trị"}
+                                                </button>
+                                                {!isAdmin && user.authProvider !== "google" && (
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => onResetLink(user)}
+                                                        aria-label={`Tạo liên kết đặt lại mật khẩu cho ${user.email}`}
+                                                        className="btn btn-ghost btn-sm whitespace-nowrap"
+                                                    >
+                                                        Đặt lại mật khẩu
+                                                    </button>
+                                                )}
+                                            </div>
                                         )}
                                     </td>
                                 </tr>
@@ -287,6 +315,8 @@ function AdminDeshboard() {
             />
 
             <ReportedReplies />
+            <ContactMessages />
+            <SystemStatus />
 
             <section aria-label="Tổng quan" className="space-y-4">
                 {renderOverview()}
@@ -320,6 +350,7 @@ function AdminDeshboard() {
             </section>
 
             {confirmDialog}
+            {resetLink && <ResetLinkDialog {...resetLink} onClose={() => setResetLink(null)} />}
         </div>
     );
 }

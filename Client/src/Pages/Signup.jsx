@@ -8,6 +8,7 @@ import GoogleLoginButton from "../Compontents/Auth/GoogleLoginButton";
 import AuthCard from "../Compontents/AuthCard";
 import Avatar from "../Compontents/Avatar";
 import { PasswordChecklist, PasswordField, TextField } from "../Compontents/FormFields";
+import { shrinkImage } from "../Helpers/image";
 import { isEmail, isPassword, PASSWORD_RULE } from "../Helpers/regexMatcher";
 import { useObjectUrl } from "../Helpers/useObjectUrl";
 import { usePageTitle } from "../Helpers/usePageTitle";
@@ -51,13 +52,13 @@ function Signup() {
             return;
         }
 
+        setSubmitting(true);
         const formData = new FormData();
         formData.append("fullName", fullName);
         formData.append("email", email);
         formData.append("password", password);
-        if (avatar) formData.append("avatar", avatar);
+        if (avatar) formData.append("avatar", await shrinkImage(avatar, 512));
 
-        setSubmitting(true);
         const response = await dispatch(createAccount(formData));
         setSubmitting(false);
 

@@ -7,6 +7,7 @@ Hệ thống quản lý học tập miễn phí, xây dựng bằng MERN, có đ
 - Đăng ký, đăng nhập bằng email và mật khẩu hoặc **đăng nhập Google** (Google Identity Services / OAuth 2.0)
 - Phân quyền **USER** (học viên) và **ADMIN** (quản trị viên), có **bảng quản trị** để cấp hoặc bỏ quyền quản trị và quản lý khóa học, bài giảng
 - Tự cấp quyền quản trị cho các email khai trong biến `ADMIN_EMAILS`
+- Bảng quản trị còn có hộp tin nhắn liên hệ, nút tạo liên kết đặt lại mật khẩu cho học viên và mục tình trạng hệ thống
 - Danh mục khóa học có tìm kiếm (gõ không dấu cũng được), lọc theo danh mục và sắp xếp; mọi người dùng đã đăng nhập đều học miễn phí
 - Giao diện **sáng và tối**: theo cài đặt của thiết bị, đổi được bằng nút trên thanh điều hướng và được ghi nhớ
 - Dùng được từ điện thoại màn hình hẹp đến máy tính; mọi số liệu trên màn hình đều đếm từ dữ liệu thật
@@ -15,6 +16,34 @@ Hệ thống quản lý học tập miễn phí, xây dựng bằng MERN, có đ
 **Công nghệ:** Node.js, Express 5, MongoDB (Mongoose 9), Google Auth Library, React 19, `@react-oauth/google`, Redux Toolkit, React Router 8, Vite 8, Tailwind CSS 4, DaisyUI 5.
 
 **Trình duyệt hỗ trợ:** Chrome và Edge 111 trở lên, Firefox 128 trở lên, Safari 16.4 trở lên.
+
+## Ảnh, video và email
+
+Web chạy được ngay chỉ với MongoDB. Cloudinary và email là tùy chọn.
+
+**Chưa cấu hình Cloudinary:** ảnh và video được lưu trong MongoDB, có hai giới hạn để web không bị đầy hay bị ngưng:
+
+- Tổng dung lượng tệp tối đa 350 MB (gói MongoDB miễn phí có 512 MB, còn phải chứa bài làm của học sinh).
+- Phát video tối đa 3 GB mỗi tháng. [Render miễn phí chỉ cho 5 GB băng thông mỗi tháng](https://render.com/pricing), vượt mà chưa gắn thẻ thì mọi dịch vụ bị tạm ngưng. Hết 3 GB thì video ngừng phát đến đầu tháng sau, phần còn lại vẫn chạy.
+
+3 GB chỉ bằng khoảng 60 lượt xem một video 50 MB, **đủ để giáo viên chạy thử, không đủ cho một lớp**.
+
+**Cấu hình Cloudinary** (nên làm trước khi cho lớp học): video khi đó được phát thẳng từ Cloudinary, không tốn băng thông Render. [Gói miễn phí có 25 credit mỗi tháng, không cần thẻ](https://cloudinary.com/documentation/billing_and_plans) (1 credit là 1 GB lưu trữ hoặc 1 GB phát video).
+
+1. Người lớn tạo tài khoản tại cloudinary.com.
+2. Xem **Cloud name** trên **Dashboard**; mở **Settings** → **API Keys** để sao chép **API Key** và **API Secret**.
+3. Trên Render, mở service → **Environment**, thêm `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, rồi lưu. Không đưa secret vào mã nguồn.
+
+Tệp tải lên sau đó nằm ở Cloudinary. Tệp tải trước đó vẫn ở MongoDB, vẫn xem được và video đó vẫn tính vào 3 GB. Chưa có nút thay video: xóa bài giảng sẽ xóa luôn câu hỏi trong video của bài đó và không xem lại được kết quả, nên hãy cấu hình Cloudinary **trước khi soạn bài thật**.
+
+Trang **Quản trị** cho biết đã dùng bao nhiêu dung lượng, bao nhiêu lưu lượng video, và dịch vụ nào chưa cấu hình.
+
+**Email** dùng để gửi thư đặt lại mật khẩu và báo có tin nhắn liên hệ. Không có email thì:
+
+- Tin nhắn từ trang Liên hệ vẫn hiện ở trang **Quản trị**.
+- Học sinh quên mật khẩu nhờ giáo viên bấm **Đặt lại mật khẩu** trong bảng người dùng để lấy liên kết dùng một lần (hết hạn sau 15 phút).
+
+[Render miễn phí chặn cổng SMTP 25, 465 và 587](https://render.com/changelog/free-web-services-will-no-longer-allow-outbound-traffic-to-smtp-ports): muốn gửi email từ đó, hãy chọn nhà cung cấp hỗ trợ cổng 2525 (cổng này không nằm trong danh sách bị chặn) và đặt `SMTP_PORT=2525`, hoặc nâng gói Render.
 
 ## Câu hỏi trong video
 
@@ -54,12 +83,13 @@ Chưa có hai biến này thì web vẫn chạy, mỗi câu hỏi chỉ nhận m
 
 ## Trước khi cho học sinh dùng
 
-1. **Danh sách lớp.** Ở trang bài giảng của khóa học, bấm **Danh sách lớp** và dán danh sách, mỗi dòng một email hoặc họ tên kèm email. Bật **Chỉ học sinh trong danh sách được xem** để người ngoài lớp không mở được bài giảng. Học viên tự đăng ký (hoặc đăng nhập Google) bằng đúng email đó.
+1. **Cloudinary.** Cấu hình trước khi soạn bài thật (xem mục [Ảnh, video và email](#ảnh-video-và-email)).
+2. **Danh sách lớp.** Ở trang bài giảng của khóa học, bấm **Danh sách lớp** và dán danh sách, mỗi dòng một email hoặc họ tên kèm email. Bật **Chỉ học sinh trong danh sách được xem** để người ngoài lớp không mở được bài giảng. Học viên tự đăng ký (hoặc đăng nhập Google) bằng đúng email đó.
    - Đăng ký bằng mật khẩu không xác minh email, nên người biết email của bạn cùng lớp có thể đăng ký trước. Kiểm tra cột **Tài khoản** nếu nghi ngờ.
-   - Giới hạn này áp dụng trong web; ai có đường dẫn trực tiếp của tệp video trên Cloudinary vẫn mở được.
-2. **Quyền riêng tư.** Trang `/privacy` mô tả dữ liệu được lưu, ai xem được và gửi đi đâu. Đọc lại cho đúng với đơn vị của bạn trước khi dùng. Trang này không thay cho văn bản đồng ý của phụ huynh: với học viên dưới 18 tuổi, nên xin chữ ký đồng ý của phụ huynh và học viên.
-3. **Báo cáo câu trả lời AI.** Học viên bấm **Báo cáo** dưới câu trả lời của trợ lý. Câu bị báo cáo hiện ở đầu trang **Quản trị** cho đến khi giáo viên bấm **Đã xem**. Web không gửi email hay thông báo, nên giáo viên cần vào xem thường xuyên.
-4. **Người lớn chạy thử.** Tự làm một lượt bằng tài khoản học viên trên video thật, cả trên điện thoại, và thử chatbot với vài câu trả lời sai trước khi mở cho lớp.
+   - Giới hạn này áp dụng trong web; ai có đường dẫn trực tiếp của tệp video (ở Cloudinary hay trong MongoDB) vẫn mở được.
+3. **Quyền riêng tư.** Trang `/privacy` mô tả dữ liệu được lưu, ai xem được và gửi đi đâu. Đọc lại cho đúng với đơn vị của bạn trước khi dùng. Trang này không thay cho văn bản đồng ý của phụ huynh: với học viên dưới 18 tuổi, nên xin chữ ký đồng ý của phụ huynh và học viên.
+4. **Báo cáo câu trả lời AI.** Học viên bấm **Báo cáo** dưới câu trả lời của trợ lý. Câu bị báo cáo hiện ở đầu trang **Quản trị** cho đến khi giáo viên bấm **Đã xem**. Web không gửi email hay thông báo, nên giáo viên cần vào xem thường xuyên.
+5. **Người lớn chạy thử.** Tự làm một lượt bằng tài khoản học viên trên video thật, cả trên điện thoại, và thử chatbot với vài câu trả lời sai trước khi mở cho lớp.
 
 ## Chạy thử nhanh
 
@@ -95,8 +125,10 @@ npm run dev            # http://localhost:5173
 | `FRONTEND_URL` | tùy chọn | Trên Render (một dịch vụ) được tự nhận từ `RENDER_EXTERNAL_URL` |
 | `KEEP_ALIVE` | tùy chọn | Trên Render, mặc định bật: server tự gọi `/ping` mỗi 5 phút để gói miễn phí không ngủ. Đặt `false` để tắt |
 | `CLOUDFLARE_ACCOUNT_ID`, `AI_API_KEY` | tùy chọn | Bật chatbot ở điểm dừng trong video (xem mục trên) |
-| `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | tải tệp lên | Tài khoản Cloudinary (có gói miễn phí) để lưu ảnh và video |
-| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_FROM_EMAIL`, `CONTACT_US_EMAIL` | gửi email | Thư đặt lại mật khẩu và thư từ trang Liên hệ |
+| `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | nên có | Lưu ảnh và video trên Cloudinary thay vì MongoDB (xem mục trên) |
+| `FILE_STORAGE_LIMIT_MB`, `VIDEO_TRAFFIC_LIMIT_GB` | tùy chọn | Giới hạn khi lưu trong MongoDB, mặc định `350` và `3` |
+| `MAX_VIDEO_UPLOAD_MB` | tùy chọn | Kích thước tối đa một video, mặc định `50` |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_FROM_EMAIL`, `CONTACT_US_EMAIL` | tùy chọn | Thư đặt lại mật khẩu và thư báo tin nhắn liên hệ |
 
 ## Triển khai trên Render (gói miễn phí, một dịch vụ)
 
@@ -117,5 +149,5 @@ Hai cách trên không ngăn được việc Render khởi động lại service
 
 ## Kiểm thử
 
-- `npm --prefix Server test`: test API, đăng nhập và phân quyền trên MongoDB tạm trong bộ nhớ. Trong lúc test, Cloudinary, email, Google và mô hình AI được thay bằng bản giả lập, nên không có gì gửi ra ngoài.
+- `npm --prefix Server test`: test API, đăng nhập, phân quyền và lưu tệp trên MongoDB tạm trong bộ nhớ. Trong lúc test, Cloudinary, email, Google và mô hình AI được thay bằng bản giả lập, nên không có gì gửi ra ngoài.
 - `npm --prefix Client run lint` và `npm --prefix Client run build`

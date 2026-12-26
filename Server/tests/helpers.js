@@ -13,6 +13,8 @@ Object.assign(process.env, {
     GOOGLE_CLIENT_ID: 'test-google-client-id',
     ADMIN_EMAILS: 'auto-admin@client.test',
     DISABLE_RATE_LIMIT: 'true',
+    // Mail counts as set up; sending is faked below, and .invalid can never be reached anyway.
+    SMTP_HOST: 'smtp.test.invalid',
 });
 
 const { createApp } = await import('../app.js');
@@ -30,6 +32,9 @@ export const fakes = {
     subscriptions: [],
     cancelled: [],
 };
+
+// For the test of the real file storage.
+export const realMedia = { ...media };
 
 let assetCounter = 0;
 const fakeUpload = (kind) => async (filePath) => {

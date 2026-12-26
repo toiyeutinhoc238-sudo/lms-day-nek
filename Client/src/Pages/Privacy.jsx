@@ -11,7 +11,7 @@ const SECTIONS = [
             "Tài khoản: họ tên, email, ảnh đại diện và mật khẩu đã được băm (không ai đọc lại được). Nếu đăng nhập bằng Google: tên, email, ảnh và mã tài khoản Google.",
             "Danh sách lớp: họ tên và email học sinh do giáo viên nhập.",
             "Khi học bài có câu hỏi trong video: lúc mở câu hỏi và lúc trả lời xong, câu trả lời, tin nhắn với trợ lý AI, kết quả chấm và các báo cáo về câu trả lời của AI.",
-            "Biểu mẫu liên hệ: nội dung được gửi thành email cho quản trị viên, không lưu trong cơ sở dữ liệu.",
+            "Biểu mẫu liên hệ: họ tên, email và nội dung bạn gửi, được giữ đến khi quản trị viên xóa; nếu web có cấu hình email thì nội dung cũng được gửi qua email.",
             "Nhật ký máy chủ: địa chỉ IP, thời gian, trang được gọi và loại trình duyệt.",
         ],
     },
@@ -20,15 +20,17 @@ const SECTIONS = [
         items: [
             "Giáo viên và quản trị viên của hệ thống xem được tài khoản, câu trả lời và cuộc trò chuyện với trợ lý AI.",
             "Học sinh không xem được câu trả lời của nhau.",
+            "Ảnh và video đã tải lên có địa chỉ riêng: ai có địa chỉ đó đều mở được, kể cả khi không đăng nhập.",
+            "Giáo viên không đọc được mật khẩu, nhưng có thể tạo liên kết để học sinh đặt lại mật khẩu.",
         ],
     },
     {
         title: "Dịch vụ bên ngoài",
         note: "Hệ thống chạy trên dịch vụ của bên khác, máy chủ của họ có thể đặt ngoài Việt Nam.",
         items: [
-            "Render chạy trang web, MongoDB lưu cơ sở dữ liệu, Cloudinary lưu ảnh và video.",
+            "Render chạy trang web. MongoDB lưu cơ sở dữ liệu, gồm cả ảnh và video; nếu web được cấu hình Cloudinary thì ảnh và video tải lên sau đó lưu ở Cloudinary.",
             "Trợ lý AI chạy trên một dịch vụ AI bên ngoài (mặc định là Cloudflare Workers AI). Dịch vụ này nhận câu hỏi, ghi chú của giáo viên và nội dung cuộc trò chuyện; hệ thống không gửi kèm tên hay email của học sinh.",
-            "Một dịch vụ email gửi thư đặt lại mật khẩu và thư liên hệ.",
+            "Một dịch vụ email, nếu được cấu hình, gửi thư đặt lại mật khẩu và thư liên hệ.",
             "Google, khi bạn chọn đăng nhập bằng Google. Nút đăng nhập của Google có thể đặt cookie riêng của Google.",
         ],
     },

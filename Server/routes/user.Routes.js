@@ -13,6 +13,7 @@ import {
     resetPassword,
     updateUser,
     updateUserRole,
+    createResetLink,
 } from '../controllers/user.controller.js';
 import { authorizedRoles, isLoggedIn } from '../middlewares/auth.middlewares.js';
 import { uploadImage } from '../middlewares/multer.middleware.js';
@@ -71,5 +72,6 @@ router.post('/change-password', authLimiter, isLoggedIn, changePassword);
 router.put('/update', isLoggedIn, uploadImage('avatar'), updateUser);
 router.get('/admin/users', isLoggedIn, authorizedRoles('ADMIN'), listUsers);
 router.patch('/admin/users/:id/role', isLoggedIn, authorizedRoles('ADMIN'), updateUserRole);
+router.post('/admin/users/:id/reset-link', isLoggedIn, authorizedRoles('ADMIN'), createResetLink);
 
 export default router;

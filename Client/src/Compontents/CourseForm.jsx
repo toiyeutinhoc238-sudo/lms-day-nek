@@ -4,6 +4,7 @@ import { BsArrowLeft, BsImage } from "react-icons/bs";
 import { Link } from "react-router";
 
 import { optimizedImage } from "../Helpers/cloudinary";
+import { shrinkImage } from "../Helpers/image";
 import { useObjectUrl } from "../Helpers/useObjectUrl";
 import FileDrop from "./FileDrop";
 import { TextAreaField, TextField } from "./FormFields";
@@ -45,7 +46,7 @@ function CourseForm({ heading, submitLabel, backTo, initialValues = {}, currentI
 
         setSubmitting(true);
         try {
-            await onSubmit(values);
+            await onSubmit({ ...values, thumbnail: thumbnail && (await shrinkImage(thumbnail, 1280)) });
         } finally {
             setSubmitting(false);
         }
@@ -90,7 +91,7 @@ function CourseForm({ heading, submitLabel, backTo, initialValues = {}, currentI
                                 </span>
                             )}
                         </FileDrop>
-                        <p className="text-sm text-base-content/70">JPG, PNG hoặc WebP, tối đa 10 MB.</p>
+                        <p className="text-sm text-base-content/70">JPG, PNG hoặc WebP. Ảnh lớn được tự thu nhỏ.</p>
                     </div>
 
                     <div className="space-y-4">
